@@ -34,6 +34,7 @@
 - docs/ARCHIVE_REVIEW_AR.md — فحص الأرشيف.
 - docs/APP_FOUNDATION_AR.md — أساس التطبيق وحدود التحقق.
 - docs/NEON_DOMAIN_MODEL_PLAN_AR.md — قواعد المجال وخطة نموذج البيانات.
+- docs/EXCEL_FIELD_MAPPING_REGISTER_AR.md — سجل تغطية أوراق المصنف الـ33؛ تم تصحيح أعداد الأعمدة وفق قاموس الرؤوس المستخرج (773 رأسًا).
 - docs/IDEMPOTENCY_IMPLEMENTATION_AR.md — تصميم منع تكرار الطلبات.
 - database/migrations/001_initial_schema.sql — مخطط أولي موجود في Neon test.
 - database/proposals/002_request_ledger.sql — مقترح سجل منع التكرار؛ لم يُنفذ.
