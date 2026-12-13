@@ -7,12 +7,14 @@
 - تم إنشاء هيكل Next.js App Router وTypeScript وواجهة عربية RTL أولية.
 - تم إنشاء مسار فحص /api/health ينفذ SELECT 1 فقط عند توافر CHM_DATABASE_URL.
 - GitHub Actions نجح في تثبيت الاعتماديات وفحص TypeScript وبناء التطبيق.
-- معاينة Vercel: https://chm-sfd-test-i2tw4mv9t-fh2014eem-7974.vercel.app
+- فحص npm audit بعد التحديث إلى Next.js 16.5.1: صفر ثغرات معروفة.
+- معاينة Vercel الحالية: https://chm-sfd-test-fy08j5909-fh2014eem-7974.vercel.app
 - تم اختبار /api/health في المعاينة وأعاد 200 مع قاعدة بيانات قابلة للاتصال.
 - متغير DATABASE_URL العام الموروث من تكامل Marketplace يشير إلى مورد Neon منفصل اسمه neon-purple-basket؛ التطبيق يتجاهله عمداً.
 - تم إنشاء دور chm_sfd_preview_ro للقراءة فقط على مشروع CHM-SFD-TEST وفرع chm-sfd-test-dev، وتم تخزين CHM_DATABASE_URL في Vercel Preview فقط.
 - لم تُنفذ migrations أو عمليات كتابة أو استيراد بيانات على Neon.
 - مخطط الجداول التشغيلية الحالي موجود، لكن تغطيته لحقول المصنف الـ33 لم تعتمد بعد.
+- Vercel غير مرتبط تلقائياً بمستودع GitHub الحالي؛ المعاينة نُشرت مباشرة من ملفات المصدر.
 
 ## سياسة البيانات والأسرار
 - لا ترفع ملفات Excel التشغيلية أو ملفات CSV المرجعية إلى هذا المستودع؛ فهي تتضمن بيانات مشاريع وأسماء أشخاص ومعلومات تشغيلية.
