@@ -6,8 +6,9 @@
 - فرع العمل: v11.2-foundation-review.
 - تم إنشاء هيكل Next.js App Router وTypeScript وواجهة عربية RTL أولية.
 - تم إنشاء مسار فحص /api/health ينفذ SELECT 1 فقط عند توافر CHM_DATABASE_URL.
-- تمت إضافة سير عمل GitHub Actions لفحص TypeScript وبناء التطبيق.
-- مشروع Vercel chm-sfd-test لديه معاينات Preview؛ لا يوجد نشر إنتاجي معتمد.
+- GitHub Actions نجح في تثبيت الاعتماديات وفحص TypeScript وبناء التطبيق.
+- معاينة Vercel: https://chm-sfd-test-i2tw4mv9t-fh2014eem-7974.vercel.app
+- تم اختبار /api/health في المعاينة وأعاد 200 مع قاعدة بيانات قابلة للاتصال.
 - متغير DATABASE_URL العام الموروث من تكامل Marketplace يشير إلى مورد Neon منفصل اسمه neon-purple-basket؛ التطبيق يتجاهله عمداً.
 - تم إنشاء دور chm_sfd_preview_ro للقراءة فقط على مشروع CHM-SFD-TEST وفرع chm-sfd-test-dev، وتم تخزين CHM_DATABASE_URL في Vercel Preview فقط.
 - لم تُنفذ migrations أو عمليات كتابة أو استيراد بيانات على Neon.
@@ -18,7 +19,7 @@
 - لا ترفع .env أو .env.local أو رموز Vercel أو مفاتيح Neon أو بيانات اعتماد.
 - لا ترفع مجلدات .git أو node_modules أو .vercel من الأرشيف المحلي.
 - تُحفظ البيانات المرجعية في مساحة خاصة، وتُستورد فقط بعد مراجعة الخصوصية ومطابقة المخطط.
-- لا يستخدم التطبيق متغير DATABASE_URL العام لتكامل Marketplace؛ يجب أن يكون اتصال CHM-SFD عبر CHM_DATABASE_URL المحدد للبيئة المقصودة.
+- لا يستخدم التطبيق متغير DATABASE_URL العام لتكامل Marketplace؛ اتصال CHM-SFD عبر CHM_DATABASE_URL المحدد للبيئة المقصودة.
 
 ## ضوابط العمل
 1. جميع التغييرات في فروع اختبار، ولا تُدمج إلى main تلقائياً.
