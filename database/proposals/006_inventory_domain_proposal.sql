@@ -1,0 +1,89 @@
+-- CHM-SFD V11.2 — 11S60 Inventory domain proposal (REVIEW ONLY; NOT APPLIED)
+-- Scope: Excel sheets المخزون (15 columns) and طلبات_المخزون (15 columns).
+-- No operational data included. Target reviewed: CHM-SFD-TEST / chm-sfd-test-dev.
+-- Existing referenced tables: chm_branches(branch_name), chm_projects(project_number),
+-- chm_field_activities(activity_no), chm_attachments(attachment_id).
+-- Do not execute until business vocabularies, item master, stock locations and approvals are agreed.
+
+-- 1) Item master: one canonical item and unit.
+-- CREATE TABLE public.chm_inventory_items (
+--   item_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   item_code text UNIQUE,
+--   item_name text NOT NULL UNIQUE,
+--   unit_name text NOT NULL,
+--   is_active boolean NOT NULL DEFAULT true,
+--   created_at timestamptz NOT NULL DEFAULT now(),
+--   updated_at timestamptz NOT NULL DEFAULT now()
+-- );
+
+-- 2) Inventory movement ledger: append-only business events; do not store balance.
+-- CREATE TABLE public.chm_inventory_movements (
+--   movement_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   movement_no text NOT NULL,
+--   branch_name text NOT NULL REFERENCES public.chm_branches(branch_name) ON UPDATE RESTRICT ON DELETE RESTRICT,
+--   movement_date date NOT NULL,
+--   movement_type text NOT NULL,
+--   item_id uuid NOT NULL REFERENCES public.chm_inventory_items(item_id) ON DELETE RESTRICT,
+--   quantity numeric(14,3) NOT NULL CHECK (quantity > 0),
+--   counterparty text,
+--   project_number text REFERENCES public.chm_projects(project_number) ON UPDATE RESTRICT ON DELETE RESTRICT,
+--   source_activity_no bigint REFERENCES public.chm_field_activities(activity_no) ON UPDATE RESTRICT ON DELETE RESTRICT,
+--   source_sheet text NOT NULL DEFAULT 'المخزون',
+--   source_row_no integer,
+--   notes text,
+--   actor_user_id text,
+--   created_by text,
+--   created_at timestamptz NOT NULL DEFAULT now(),
+--   UNIQUE (branch_name, movement_no)
+-- );
+-- CREATE INDEX chm_inventory_movements_item_date_idx ON public.chm_inventory_movements(item_id, movement_date DESC);
+-- CREATE INDEX chm_inventory_movements_branch_date_idx ON public.chm_inventory_movements(branch_name, movement_date DESC);
+-- CREATE INDEX chm_inventory_movements_project_idx ON public.chm_inventory_movements(project_number) WHERE project_number IS NOT NULL;
+
+-- 3) Requests header + lines support a request containing multiple items.
+-- CREATE TABLE public.chm_inventory_requests (
+--   request_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   request_no text NOT NULL,
+--   branch_name text NOT NULL REFERENCES public.chm_branches(branch_name) ON UPDATE RESTRICT ON DELETE RESTRICT,
+--   requested_at date NOT NULL,
+--   purpose text NOT NULL,
+--   status text NOT NULL,
+--   expected_receipt_date date,
+--   received_at date,
+--   approved_by_user_id text,
+--   created_by text,
+--   notes text,
+--   created_at timestamptz NOT NULL DEFAULT now(),
+--   updated_at timestamptz NOT NULL DEFAULT now(),
+--   UNIQUE (branch_name, request_no),
+--   CHECK (expected_receipt_date IS NULL OR expected_receipt_date >= requested_at),
+--   CHECK (received_at IS NULL OR received_at >= requested_at)
+-- );
+-- CREATE TABLE public.chm_inventory_request_lines (
+--   request_line_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+--   request_id uuid NOT NULL REFERENCES public.chm_inventory_requests(request_id) ON DELETE RESTRICT,
+--   item_id uuid NOT NULL REFERENCES public.chm_inventory_items(item_id) ON DELETE RESTRICT,
+--   requested_quantity numeric(14,3) NOT NULL CHECK (requested_quantity > 0),
+--   notes text,
+--   UNIQUE (request_id, item_id)
+-- );
+-- CREATE INDEX chm_inventory_requests_branch_date_idx ON public.chm_inventory_requests(branch_name, requested_at DESC);
+-- CREATE INDEX chm_inventory_request_lines_item_idx ON public.chm_inventory_request_lines(item_id);
+
+-- 4) Request fulfillment creates linked movement ledger entries only after approval.
+-- Add request_id/request_line_id to movements after defining partial fulfillment policy.
+-- Use one transaction to approve + issue stock + update request status + audit event.
+-- Never decrement a stored balance; compute balance from signed movement types.
+
+-- 5) Illustrative balance view; movement labels MUST be replaced with approved codes.
+-- CREATE VIEW public.v_chm_inventory_balances AS
+-- SELECT branch_name, item_id,
+--        SUM(CASE WHEN movement_type IN ('receipt','return_in') THEN quantity
+--                 WHEN movement_type IN ('issue','consumption','return_out') THEN -quantity
+--                 ELSE 0 END) AS on_hand_quantity
+-- FROM public.chm_inventory_movements GROUP BY branch_name, item_id;
+
+-- Open decisions: movement vocabulary; central/branch/warehouse stock; request statuses
+-- and approval roles; partial deliveries; unit conversions; opening balances and stock
+-- adjustments; meaning of "من/إلى"; duplicate notes columns L/O; BIGINT validity of activity_no;
+-- server-side branch authorization and prevention of negative stock in a transaction.
