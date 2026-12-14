@@ -45,9 +45,14 @@
 --     (entity_type = 'complaint_box' AND box_no IS NOT NULL AND minute_no IS NULL)
 --     OR
 --     (entity_type = 'opening_minute' AND minute_no IS NOT NULL AND box_no IS NULL)
---   ),
---   UNIQUE (entity_type, box_no, minute_no, attachment_id)
+--   )
 -- );
+-- CREATE UNIQUE INDEX chm_box_entity_attachment_box_uk
+--   ON public.chm_box_entity_attachments(box_no, attachment_id)
+--   WHERE entity_type = 'complaint_box';
+-- CREATE UNIQUE INDEX chm_box_entity_attachment_minute_uk
+--   ON public.chm_box_entity_attachments(minute_no, attachment_id)
+--   WHERE entity_type = 'opening_minute';
 -- CREATE INDEX chm_box_entity_attachments_box_idx
 --   ON public.chm_box_entity_attachments(box_no) WHERE box_no IS NOT NULL;
 -- CREATE INDEX chm_box_entity_attachments_minute_idx
