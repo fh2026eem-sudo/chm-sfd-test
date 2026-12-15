@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS public.chm_user_branch_roles (
 -- Model A: a user may have no active assignment or exactly one active branch assignment.
 CREATE UNIQUE INDEX IF NOT EXISTS chm_user_branch_roles_one_active_user_idx
   ON public.chm_user_branch_roles(user_id)
-  WHERE assignment_status = 'active' AND ends_at IS NULL;
+  WHERE assignment_status = 'active';
 
 CREATE INDEX IF NOT EXISTS chm_user_branch_roles_branch_status_idx
   ON public.chm_user_branch_roles(branch_id, assignment_status);
