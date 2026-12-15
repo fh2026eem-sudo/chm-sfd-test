@@ -1,3 +1,5 @@
+import SignOutButton from "@/components/auth/sign-out-button";
+
 const metrics = [
   { label: "المشاريع", value: "—", note: "بانتظار تفعيل مصدر البيانات" },
   { label: "الأنشطة الميدانية", value: "—", note: "لم يتم تحميل سجلات التشغيل" },
@@ -18,7 +20,7 @@ export default function HomePage() {
       <div className="sidebar-note">نسخة تأسيسية للاختبار. وظائف الإدخال والتعديل غير مفعّلة إلى حين استكمال المصادقة والصلاحيات.</div>
     </aside>
     <main className="main">
-      <header className="topbar"><div><strong>مساحة العمل</strong><br/><small>إدارة الشكاوى والمساءلة المجتمعية</small></div><div className="user-chip">وضع المراجعة — TEST</div></header>
+      <header className="topbar"><div><strong>مساحة العمل</strong><br/><small>إدارة الشكاوى والمساءلة المجتمعية</small></div><div className="topbar-actions"><div className="user-chip">بيئة الاختبار — TEST</div><SignOutButton /></div></header>
       <section className="content">
         <div className="page-heading"><div><h1>لوحة المعلومات</h1><p>نظرة عامة على المشاريع والأنشطة الميدانية وصناديق الشكاوى.</p></div><span className="env-pill">بيئة اختبار غير إنتاجية</span></div>
         <div className="cards">{metrics.map(item=><article className="metric" key={item.label}><div className="metric-label">{item.label}</div><div className="metric-value">{item.value}</div><div className="metric-foot">{item.note}</div></article>)}</div>
