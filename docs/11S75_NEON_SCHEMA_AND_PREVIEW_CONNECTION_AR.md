@@ -1,6 +1,6 @@
 # 11S75 — Neon schema initialization and Vercel preview connection
 
-**Scope:** isolated test resources created under the current account. No production changes.
+**Scope:** isolated test resources under the user's account. No Production changes.
 
 ## Neon project
 - Project: `CHM-SFD-V11-TEST`
@@ -11,50 +11,76 @@
 - PostgreSQL: 17
 
 ## Applied migration
-Applied the existing repository file `database/migrations/001_initial_schema.sql` as one transaction to the new test branch. Source blob: `d7b1a750b9e24893f2b144edb2e81616afc7cf12`.
+Applied `database/migrations/001_initial_schema.sql` as one transaction to the test branch. Source blob: `d7b1a750b9e24893f2b144edb2e81616afc7cf12`.
 
-Verification after apply:
+Verified database structure:
 - 9 public base tables.
 - 3 public views.
 - 10 seeded branch rows.
-- 0 project records.
-- 0 field activity records.
-- Neon Auth remains a separate schema with 9 tables.
+- 0 project records and 0 field activity records.
+- Neon Auth is in its separate schema with 9 tables.
+- No Excel data, complaint records, dump archive, or credentials were imported.
+- `002_request_ledger.sql`, RBAC proposals 007/008/009, and other proposed authorization migrations were not applied.
 
-No Excel data, dump archive, complaint records, or credentials were imported. Migrations `002_request_ledger.sql`, proposals `007`, `008`, and the proposed RBAC design were not applied.
+## Preview-only database role
+Created PostgreSQL role `chm_sfd_preview_ro` with read-only access scoped to database `chm_sfd` and schema `public`.
 
-## Preview-only DB role and Vercel secret
-Created PostgreSQL role `chm_sfd_preview_ro` with Neon `read_only` access scoped to database `chm_sfd` and schema `public`.
-
-Verified using that role:
+Verified:
 - CONNECT: true
 - public schema USAGE: true
 - SELECT on `public.chm_projects`: true
 - INSERT on `public.chm_projects`: false
 - `SELECT 1`: success
 
-Stored `CHM_DATABASE_URL` as a Vercel sensitive/secret environment variable for **Preview only** on project `chm-sfd-v11-test` (project ID `prj_RBIAiPhEWssbEkmQxfmrpRTucYMJ`). It is not configured for Production or Development. The secret value is not recorded here.
+## Vercel and GitHub
+- Vercel project: `chm-sfd-v11-test`
+- Project ID: `prj_RBIAiPhEWssbEkmQxfmrpRTucYMJ`
+- Team ID: `team_rXAo4kEqs2uszrSPxpgGCWaR`
+- Linked GitHub repository: `fh2026eem-sudo/chm-sfd-test`
+- Working branch: `v11.2-foundation-review`
+- Latest deployment: `dpl_A9owzyotd9NQJVbMPQfXC5mCKX7w`
+- Deployment state: **READY**
+- Deployment target: **Preview**
+- Commit: `b7ff94f8538951f857f4a3cde32018cbb8d2fb71`
+- Preview alias: https://chm-sfd-v11-test-git-v112-foundation-review-fh2026eem-6781.vercel.app
+- Unique deployment URL: https://chm-sfd-v11-test-49kbu5zux-fh2026eem-6781.vercel.app
+- SSO deployment protection remains enabled. No public bypass link was created.
 
-## Vercel and GitHub connection status
-Vercel project `chm-sfd-v11-test` remains a standalone project under team `team_rXAo4kEqs2uszrSPxpgGCWaR`. It has no deployment and no domains yet.
+## Preview environment variables
+The following variables are restricted to Preview and the branch `v11.2-foundation-review`:
+- `CHM_DATABASE_URL` — sensitive secret, read-only PostgreSQL role.
+- `NEON_AUTH_BASE_URL` — Neon Auth endpoint.
+- `NEON_AUTH_COOKIE_SECRET` — sensitive session-cookie signing secret.
 
-Vercel GitHub namespace discovery returned an empty list for provider GitHub. Therefore the Vercel Git integration currently cannot see `fh2026eem-sudo/chm-sfd-test`; no repository link or deployment was created. The project must not be deployed from a scaffold or unrelated repository.
+No secret values are stored in this repository. No Production or Development targets were added.
 
-## Authentication
-Neon Auth Better Auth remains enabled on the test branch:
+## Neon Auth
+Neon Auth Better Auth is enabled on branch `v11-test`:
 - email/password enabled
 - public sign-up disabled
 - email verification required using OTP
-- trusted origins still empty pending a verified preview hostname
-- admin user `fh2026eem@gmail.com` exists but email is not verified and no password has been set
-- no operational CHM-SFD role has been assigned
+- shared Neon email provider configured
+- trusted redirect domains now include the unique Preview URL and stable branch alias
+- localhost remains allowed on the isolated test branch
+- administrator account exists, but email verification and password setup are still pending
+- no operational CHM-SFD application role has been assigned
+
+The successful Vercel build confirms that the auth configuration is available at build time. It does not, by itself, prove that a user can sign in or that the live HTTP health endpoint has been exercised.
+
+## Workbook baseline
+The exact workbook `CHM_SFD_قالب قاعدة التشغيل المحدث26 نوفمبر.xlsx` was found in the user's Library and inspected locally:
+- 33 worksheets.
+- 773 non-empty header cells.
+- 774 physical column positions, including one intentionally blank second column in `اقرأني`.
+- The `المتابعة_والتقييم` sheet has `رقم المشروع` in column 4, `اسم المشروع` in column 5, and `نوع المشروع` in column 31. This is the actual 26-Nov workbook layout; do not apply a prior column-5 correction from a different workbook version to this file.
+- The workbook remains a private source file and was not uploaded to GitHub or imported into Neon.
 
 ## Remaining work
-1. Restore Vercel's GitHub App access to the `fh2026eem-sudo` namespace, then link the repository and explicitly configure the test branch as Preview.
-2. Deploy only after confirming source and branch mapping.
-3. Add the verified Preview hostname to Neon Auth trusted origins.
-4. Finish field-by-field mapping of all 33 workbook sheets / 773 headers; the current SQL schema is only a foundation and does not cover the workbook completely.
-5. Review and separately approve durable request ledger and RBAC proposals before applying them.
-6. Import reference data only after the source workbook and dump archives are available and reconciled.
+1. Perform an authorized HTTP test of `/api/health` through the SSO-protected Preview and confirm the read-only DB response.
+2. Complete field-by-field mapping of all 773 non-empty headers to PostgreSQL columns, relationships, types, validations, and API contracts.
+3. Compare every source sheet with the current 9-table schema; design additive migrations only after the mapping review.
+4. Finish authentication, email verification, and branch-scoped application RBAC before enabling operational access.
+5. Review and separately approve the durable request ledger and RBAC proposals before applying them.
+6. Import reference data only after source reconciliation, privacy review, and a tested rollback plan.
 
-**Safety:** no Production environment variable, deployment, or data import was created.
+**Safety:** no Production environment variable, deployment, data import, or public sign-up was created or enabled.
