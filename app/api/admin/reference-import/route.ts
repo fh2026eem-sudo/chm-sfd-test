@@ -58,6 +58,24 @@ export async function POST(request: Request) {
   const access = await requireChmPermission("branches.manage");
   if (!access.ok) return NextResponse.json({ error: access.reason }, { status: access.status });
 
+  // Fail closed before accepting a file when the app connection is read-only.
+  // This avoids a misleading import attempt and guarantees no write is attempted.
+  const permissions = await access.pool.query(`
+    SELECT
+      has_table_privilege(current_user, 'public.chm_projects', 'INSERT') AS projects_insert,
+      has_table_privilege(current_user, 'public.chm_projects', 'UPDATE') AS projects_update,
+      has_table_privilege(current_user, 'public.chm_reference_locations', 'INSERT') AS locations_insert,
+      has_table_privilege(current_user, 'public.chm_reference_categories', 'INSERT') AS categories_insert,
+      has_table_privilege(current_user, 'public.chm_reference_import_batches', 'INSERT') AS batches_insert
+  `);
+  const writeAccess = permissions.rows[0];
+  if (!writeAccess || !Object.values(writeAccess).every(Boolean)) {
+    return NextResponse.json(
+      { error: "الاستيراد متوقف بأمان: اتصال قاعدة الاختبار الحالي للقراءة فقط. لم يتم رفع الملف أو تنفيذ أي كتابة." },
+      { status: 503 }
+    );
+  }
+
   const form = await request.formData();
   const kind = String(form.get("kind") ?? "");
   const file = form.get("file");
