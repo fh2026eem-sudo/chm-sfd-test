@@ -15,6 +15,10 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    # Build-only placeholders. Never used for a deployed environment or live auth.
+    env:
+      NEON_AUTH_BASE_URL: https://build-only.invalid/chm_sfd/auth
+      NEON_AUTH_COOKIE_SECRET: ci-only-placeholder-secret-not-valid-for-any-real-session
     steps:
       - name: Checkout
         uses: actions/checkout@v4
