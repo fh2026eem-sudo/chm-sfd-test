@@ -39,12 +39,30 @@ export default function ActivateAccountForm() {
     setPending(true);
     try {
       await authClient.emailOtp.verifyEmail({ email, otp });
-      await authClient.emailOtp.requestPasswordReset({ email });
       setStep("password");
       setOtp("");
-      setNotice("تم التحقق من البريد. أرسلنا رمزاً جديداً لتعيين كلمة المرور.");
+      try {
+        await authClient.emailOtp.requestPasswordReset({ email });
+        setNotice("تم التحقق من البريد. أرسلنا رمزاً جديداً لتعيين كلمة المرور.");
+      } catch {
+        setError("تم التحقق من البريد، لكن تعذر إرسال رمز تعيين كلمة المرور. استخدم زر إعادة الإرسال.");
+      }
     } catch {
-      setError("تعذر التحقق من الرمز أو إرسال رمز تعيين كلمة المرور. تأكد من الرمز وحاول مجدداً.");
+      setError("تعذر التحقق من الرمز. تأكد من الرمز وحاول مجدداً.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function resendPasswordCode() {
+    setError("");
+    setNotice("");
+    setPending(true);
+    try {
+      await authClient.emailOtp.requestPasswordReset({ email });
+      setNotice("تم إرسال رمز جديد لتعيين كلمة المرور.");
+    } catch {
+      setError("تعذر إرسال الرمز الآن. حاول مرة أخرى لاحقاً.");
     } finally {
       setPending(false);
     }
@@ -96,6 +114,7 @@ export default function ActivateAccountForm() {
           <label htmlFor="reset-otp">رمز تعيين كلمة المرور</label>
           <input id="reset-otp" inputMode="numeric" autoComplete="one-time-code" required value={otp}
             onChange={(event) => setOtp(event.target.value)} />
+          <button type="button" className="auth-secondary" disabled={pending} onClick={resendPasswordCode}>إعادة إرسال رمز تعيين كلمة المرور</button>
           <label htmlFor="new-password">كلمة المرور الجديدة</label>
           <input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password}
             onChange={(event) => setPassword(event.target.value)} />
