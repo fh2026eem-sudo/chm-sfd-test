@@ -1,4 +1,5 @@
 import SignOutButton from "@/components/auth/sign-out-button";
+import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/server";
 import { getDbPool } from "@/lib/db";
 
@@ -18,7 +19,8 @@ const modules = [
 ];
 
 export default async function HomePage() {
-  const { data: session } = await auth.getSession();
+  const { data: session, error: sessionError } = await auth.getSession();
+  if (sessionError || !session?.user?.id) redirect("/auth/sign-in");
   const pool = getDbPool();
   let counts = { projects: 0, locations: 0, categories: 0, field_activities: 0, complaint_boxes: 0, opening_minutes: 0 };
   let profile: { email: string; display_name: string | null; branch_id: number | null; branch_name: string | null; role_key: string | null; account_status: string } | null = null;
