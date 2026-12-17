@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getAuthenticatedSession } from "@/lib/auth/session";
 
 const modules = {
   operations: { title: "إدارة العمليات", description: "تسجيل ومراجعة الشكاوى والبلاغات والطلبات والمقترحات والاستعلامات والإطراءات، مع إدارة التكرار والإحالات والردود وسجل حركة العملية.", items: ["إدخال عملية جديدة", "سجل العمليات والبحث والفرز", "مراجعة واعتماد مدخل البيانات", "إعادة العملية للتصحيح", "ربط العملية المكررة بالعملية الرئيسة"] },
@@ -19,6 +20,8 @@ export function generateStaticParams() {
 }
 
 export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
+  const session = await getAuthenticatedSession();
+  if (!session) redirect("/auth/sign-in");
   const { module } = await params;
   const item = modules[module as keyof typeof modules];
   if (!item) notFound();
