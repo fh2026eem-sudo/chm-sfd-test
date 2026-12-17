@@ -10,6 +10,7 @@ export default function ActivateAccountForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
+  const [verificationSent, setVerificationSent] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [step, setStep] = useState<Step>("verify");
@@ -24,7 +25,8 @@ export default function ActivateAccountForm() {
     setPending(true);
     try {
       await authClient.emailOtp.sendVerificationOtp({ email, type: "email-verification" });
-      setNotice("إذا كان الحساب مسجلاً ومسموحاً له، فسيصل رمز تحقق إلى البريد الإلكتروني. أدخل الرمز للمتابعة.");
+      setVerificationSent(true);
+      setNotice("تم إرسال رمز التحقق. أدخل الرمز في الحقل الذي ظهر أسفل البريد الإلكتروني.");
     } catch {
       setError("تعذر إرسال رمز التحقق. تحقق من البريد وحاول لاحقاً.");
     } finally {
@@ -93,21 +95,21 @@ export default function ActivateAccountForm() {
   }
 
   return (
-    <form className="auth-form" onSubmit={step === "verify" ? (otp ? verifyEmail : sendVerificationCode) : setInitialPassword}>
+    <form className="auth-form" onSubmit={step === "verify" ? (verificationSent ? verifyEmail : sendVerificationCode) : setInitialPassword}>
       <label htmlFor="activate-email">البريد الإلكتروني</label>
       <input id="activate-email" type="email" autoComplete="email" required value={email}
         disabled={step === "password"} onChange={(event) => setEmail(event.target.value)} />
       {step === "verify" ? (
         <>
-          {otp ? (
+          {verificationSent ? (
             <>
-              <label htmlFor="verify-otp">رمز التحقق المرسل إلى بريدك</label>
+              <label htmlFor="verify-otp">رمز التحقق المرسل إلى بريدك الإلكتروني</label>
               <input id="verify-otp" inputMode="numeric" autoComplete="one-time-code" required value={otp}
                 onChange={(event) => setOtp(event.target.value)} />
             </>
           ) : null}
-          <button type="submit" disabled={pending}>{pending ? "جارٍ الإرسال..." : otp ? "تحقق من البريد" : "إرسال رمز التحقق"}</button>
-          {otp ? <button type="button" className="auth-secondary" disabled={pending} onClick={() => { setOtp(""); setNotice(""); setError(""); }}>تغيير البريد / إعادة البدء</button> : null}
+          <button type="submit" disabled={pending}>{pending ? "جارٍ الإرسال..." : verificationSent ? "تحقق من البريد" : "إرسال رمز التحقق"}</button>
+          {verificationSent ? <button type="button" className="auth-secondary" disabled={pending} onClick={() => { setOtp(""); setVerificationSent(false); setNotice(""); setError(""); }}>تغيير البريد / إعادة البدء</button> : null}
         </>
       ) : (
         <>
