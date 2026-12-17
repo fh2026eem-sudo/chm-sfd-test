@@ -1,4 +1,8 @@
 import SignOutButton from "@/components/auth/sign-out-button";
+import { auth } from "@/lib/auth/server";
+import { getDbPool } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
 
 const modules = [
   { slug: "operations", title: "إدارة العمليات", detail: "تسجيل الشكاوى والبلاغات والطلبات والمقترحات والاستعلامات والإطراءات، ومتابعة الإحالات والردود.", state: "قيد البناء" },
@@ -13,14 +17,27 @@ const modules = [
   { slug: "settings", title: "إعدادات النظام والبيانات المرجعية", detail: "الفروع والمشاريع والمواقع والتصنيفات والبيانات المرجعية وإعدادات التشغيل.", state: "قيد البناء" }
 ];
 
-const metrics = [
-  { label: "المشاريع", value: "—", note: "بانتظار ربط واستيراد مرجع المشاريع" },
-  { label: "الأنشطة الميدانية", value: "—", note: "لم يتم تحميل سجلات التشغيل" },
-  { label: "صناديق الشكاوى", value: "—", note: "لم يتم تحميل سجلات التشغيل" },
-  { label: "محاضر الفتح", value: "—", note: "لم يتم تحميل سجلات التشغيل" }
-];
-
-export default function HomePage() {
+export default async function HomePage() {
+  const { data: session } = await auth.getSession();
+  const pool = getDbPool();
+  let counts = { projects: 0, locations: 0, categories: 0, field_activities: 0, complaint_boxes: 0, opening_minutes: 0 };
+  let profile: { email: string; display_name: string | null; branch_id: number | null; role_key: string | null; account_status: string } | null = null;
+  if (pool && session?.user) {
+    const [countResult, profileResult] = await Promise.all([
+      pool.query("SELECT (SELECT count(*)::int FROM public.chm_projects) AS projects, (SELECT count(*)::int FROM public.chm_reference_locations) AS locations, (SELECT count(*)::int FROM public.chm_reference_categories) AS categories, (SELECT count(*)::int FROM public.chm_field_activities) AS field_activities, (SELECT count(*)::int FROM public.chm_complaint_boxes) AS complaint_boxes, (SELECT count(*)::int FROM public.chm_box_opening_minutes) AS opening_minutes"),
+      pool.query("SELECT email, display_name, branch_id, role_key, account_status FROM public.chm_user_profiles WHERE auth_user_id = $1 LIMIT 1", [session.user.id])
+    ]);
+    counts = countResult.rows[0] ?? counts;
+    profile = profileResult.rows[0] ?? null;
+  }
+  const metrics = [
+    { label: "المشاريع", value: counts.projects.toLocaleString("en-US"), note: "سجلات مرجع المشاريع" },
+    { label: "المواقع", value: counts.locations.toLocaleString("en-US"), note: "سجلات مرجع المواقع" },
+    { label: "التصنيفات", value: counts.categories.toLocaleString("en-US"), note: "سجلات مرجع التصنيفات" },
+    { label: "الأنشطة الميدانية", value: counts.field_activities.toLocaleString("en-US"), note: "سجلات تشغيلية" },
+    { label: "صناديق الشكاوى", value: counts.complaint_boxes.toLocaleString("en-US"), note: "سجلات تشغيلية" },
+    { label: "محاضر الفتح", value: counts.opening_minutes.toLocaleString("en-US"), note: "سجلات تشغيلية" }
+  ];
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">CH</div><div><strong>CHM-SFD</strong><small>نظام إدارة الشكاوى</small></div></div>
@@ -36,9 +53,12 @@ export default function HomePage() {
         <div className="cards">{metrics.map(item=><article className="metric" key={item.label}><div className="metric-label">{item.label}</div><div className="metric-value">{item.value}</div><div className="metric-foot">{item.note}</div></article>)}</div>
         <section className="panel"><h2>الإدارات والوحدات الرئيسية</h2><p>تظهر هنا الوحدات المعتمدة. يمكنك فتح صفحة كل وحدة من القائمة أو البطاقات. حالة «قيد البناء» تعني أن الصفحة التعريفية متاحة وأن وظائف التشغيل الفعلية ما زالت تحتاج استكمال الربط والاختبار.</p>
           <div className="quick-grid">{modules.map(item=><a className="quick-link" href={`/modules/${item.slug}`} key={item.slug}><strong>{item.title}</strong><span>{item.detail}</span><small>{item.state} ← فتح الوحدة</small></a>)}</div>
-          <div className="notice">تنبيه: الأرقام المعروضة كشرطة (—) تعني أن البيانات لم تُحمّل بعد، ولا تمثل أصفاراً أو نتائج تشغيلية. لم يتم استيراد بيانات المشاريع أو الشكاوى إلى قاعدة الاختبار.</div>
+          <div className="notice">تنبيه: أعداد المراجع تعرض السجلات الموجودة فعلياً في قاعدة الاختبار. لا توجد حتى الآن سجلات تشغيلية فعلية للعمليات أو الأنشطة أو الصناديق أو المحاضر؛ لا تستخدم بيانات تجريبية على أنها بيانات المؤسسة الحقيقية.</div>
         </section>
-        <section className="panel"><h2>حالة الربط التقني</h2><p>مسار فحص قاعدة البيانات للقراءة فقط: <code>/api/health</code>. لا يعرض بيانات اعتماد أو معلومات اتصال حساسة.</p></section>
+        <section className="panel"><h2>حالة الحساب والصلاحيات</h2>
+          {profile ? <><p>الحساب: <strong>{profile.display_name || profile.email}</strong></p><p>حالة الحساب: <strong>{profile.account_status === "pending_assignment" ? "بانتظار تحديد الفرع والدور" : profile.account_status}</strong></p><p>الفرع: <strong>{profile.branch_id ?? "لم يُحدد بعد"}</strong> — الدور: <strong>{profile.role_key ?? "لم يُحدد بعد"}</strong></p><div className="notice">لن يتم منح صلاحيات تشغيلية قبل اعتماد فرع واحد ودور محدد للحساب. ملكية المستودع أو مشروع Vercel لا تعني تلقائياً صلاحيات تشغيلية في النظام.</div></> : <p>لم يتم العثور على ملف صلاحيات مرتبط بالحساب بعد.</p>}
+          <p>واجهة فحص الجاهزية المحمية: <code>/api/readiness</code>. فحص قاعدة البيانات: <code>/api/health</code>.</p>
+        </section>
         <div className="footer">CHM-SFD V11.2 · بيئة الاختبار · لا تعتبر هذه الواجهة اعتماداً تشغيلياً أو إطلاقاً للإنتاج</div>
       </section>
     </main>
