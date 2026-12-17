@@ -149,7 +149,7 @@ COMMIT;
 -- 1. Preventing multi-row duplicate-reference cycles needs a reviewed trigger/service rule.
 -- 2. The 10-attachment batch cap must be enforced transactionally with a batch-row lock;
 --    a simple CHECK constraint cannot safely enforce a cross-row count.
--- 3. APPROVED POLICY: repeated complaints/reports are advisory only. Do not enforce a numeric cap or reject inserts. Similarity detection must only raise a warning; the matching keys (beneficiary, topic, and any time window) remain pending separate approval.
+-- 3. APPROVED POLICY: repeated complaints/reports are advisory only. Do not enforce a numeric cap or reject inserts. Similarity design uses complainant identity (phone as a strong signal; name only with additional identifying evidence), topic (main/subcategory and complaint meaning, not exact text alone), and project/site as supporting signals. No fixed time window is approved; keep temporal matching configurable/deferred. The result is a potential-similarity warning, never an automatic duplicate verdict.
 -- 4. created_by_auth_user_id and other UUID fields assume Neon Auth UUID identifiers;
 --    verify exact identity type before applying.
 -- 5. Workflow transitions must be checked server-side against the RBAC matrix.
