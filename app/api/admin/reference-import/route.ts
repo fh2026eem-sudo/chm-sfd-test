@@ -38,7 +38,7 @@ function required(row: CsvRow, key: string) {
   return value;
 }
 function optional(row: CsvRow, key: string) { return row[key]?.trim() || null; }
-function numeric(value: string | null) {
+function dateValue(value: string | null) {\n  if (!value) return null;\n  const match = value.match(/^(\\d{4}-\\d{2}-\\d{2})/);\n  return match?.[1] ?? null;\n}\nfunction numeric(value: string | null) {
   if (!value) return null;
   const n = Number(value.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
@@ -90,8 +90,8 @@ export async function POST(request: Request) {
           agreement_name: optional(row, "اسم الاتفاقية"),
           address: optional(row, "الموقع"),
           community_type: optional(row, "طبيعة المشروع"),
-          start_date: optional(row, "تاريخ البدء"),
-          end_date: optional(row, "تاريخ الانتهاء"),
+          start_date: dateValue(optional(row, "تاريخ البدء")),
+          end_date: dateValue(optional(row, "تاريخ الانتهاء")),
           completion_pct: numeric(optional(row, "الانجاز المادي")),
           source_payload: payload
         };
