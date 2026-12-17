@@ -21,11 +21,11 @@ export default async function HomePage() {
   const { data: session } = await auth.getSession();
   const pool = getDbPool();
   let counts = { projects: 0, locations: 0, categories: 0, field_activities: 0, complaint_boxes: 0, opening_minutes: 0 };
-  let profile: { email: string; display_name: string | null; branch_id: number | null; role_key: string | null; account_status: string } | null = null;
+  let profile: { email: string; display_name: string | null; branch_id: number | null; branch_name: string | null; role_key: string | null; account_status: string } | null = null;
   if (pool && session?.user) {
     const [countResult, profileResult] = await Promise.all([
       pool.query("SELECT (SELECT count(*)::int FROM public.chm_projects) AS projects, (SELECT count(*)::int FROM public.chm_reference_locations) AS locations, (SELECT count(*)::int FROM public.chm_reference_categories) AS categories, (SELECT count(*)::int FROM public.chm_field_activities) AS field_activities, (SELECT count(*)::int FROM public.chm_complaint_boxes) AS complaint_boxes, (SELECT count(*)::int FROM public.chm_box_opening_minutes) AS opening_minutes"),
-      pool.query("SELECT email, display_name, branch_id, role_key, account_status FROM public.chm_user_profiles WHERE auth_user_id = $1 LIMIT 1", [session.user.id])
+      pool.query("SELECT p.email, p.display_name, p.branch_id, b.branch_name, p.role_key, p.account_status FROM public.chm_user_profiles p LEFT JOIN public.chm_branches b ON b.branch_id = p.branch_id WHERE p.auth_user_id = $1 LIMIT 1", [session.user.id])
     ]);
     counts = countResult.rows[0] ?? counts;
     profile = profileResult.rows[0] ?? null;
@@ -44,7 +44,7 @@ export default async function HomePage() {
       <div className="nav-title">القائمة الرئيسية</div>
       <a className="nav-item active" href="/">لوحة المعلومات</a>
       {modules.map(item => <a className="nav-item" href={`/modules/${item.slug}`} key={item.slug}>{item.title}</a>)}
-      <div className="sidebar-note">نسخة اختبار غير إنتاجية. صفحات الوحدات أصبحت قابلة للفتح، لكن وظائف البيانات والحفظ لا تُعد مفعّلة حتى اكتمال واجهات API والصلاحيات واختبارات القبول.</div>
+      <a className="nav-item" href="/admin/reference-import">استيراد البيانات المرجعية</a><div className="sidebar-note">نسخة اختبار غير إنتاجية. صفحات الوحدات تعريفية حتى اكتمال واجهات API والصلاحيات واختبارات القبول.</div>
     </aside>
     <main className="main">
       <header className="topbar"><div><strong>مساحة العمل</strong><br/><small>إدارة الشكاوى والمساءلة المجتمعية</small></div><div className="topbar-actions"><div className="user-chip">بيئة الاختبار — TEST</div><SignOutButton /></div></header>
@@ -56,7 +56,7 @@ export default async function HomePage() {
           <div className="notice">تنبيه: أعداد المراجع تعرض السجلات الموجودة فعلياً في قاعدة الاختبار. لا توجد حتى الآن سجلات تشغيلية فعلية للعمليات أو الأنشطة أو الصناديق أو المحاضر؛ لا تستخدم بيانات تجريبية على أنها بيانات المؤسسة الحقيقية.</div>
         </section>
         <section className="panel"><h2>حالة الحساب والصلاحيات</h2>
-          {profile ? <><p>الحساب: <strong>{profile.display_name || profile.email}</strong></p><p>حالة الحساب: <strong>{profile.account_status === "pending_assignment" ? "بانتظار تحديد الفرع والدور" : profile.account_status}</strong></p><p>الفرع: <strong>{profile.branch_id ?? "لم يُحدد بعد"}</strong> — الدور: <strong>{profile.role_key ?? "لم يُحدد بعد"}</strong></p><div className="notice">لن يتم منح صلاحيات تشغيلية قبل اعتماد فرع واحد ودور محدد للحساب. ملكية المستودع أو مشروع Vercel لا تعني تلقائياً صلاحيات تشغيلية في النظام.</div></> : <p>لم يتم العثور على ملف صلاحيات مرتبط بالحساب بعد.</p>}
+          {profile ? <><p>الحساب: <strong>{profile.display_name || profile.email}</strong></p><p>حالة ملف الصلاحيات: <strong>{profile.account_status === "active" ? "نشط" : profile.account_status}</strong></p><p>الفرع: <strong>{profile.branch_name || "غير محدد"}</strong> — الدور: <strong>{profile.role_key === "system_admin" ? "مدير النظام" : profile.role_key || "غير محدد"}</strong></p><div className="notice">تم تفعيل ملف مدير النظام بنطاق جميع الفروع في قاعدة الاختبار. هذا لا يعني أن كل الوحدات أصبحت تشغيلية؛ ما زال ربط واجهات كل وحدة واختبارها مطلوباً.</div></> : <p>لم يتم العثور على ملف صلاحيات مرتبط بالحساب بعد.</p>}
           <p>واجهة فحص الجاهزية المحمية: <code>/api/readiness</code>. فحص قاعدة البيانات: <code>/api/health</code>.</p>
         </section>
         <div className="footer">CHM-SFD V11.2 · بيئة الاختبار · لا تعتبر هذه الواجهة اعتماداً تشغيلياً أو إطلاقاً للإنتاج</div>
