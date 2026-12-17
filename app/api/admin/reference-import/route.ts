@@ -109,8 +109,8 @@ export async function POST(request: Request) {
           `INSERT INTO public.chm_projects
             (project_number,project_name,project_type,project_status,branch_name,project_officer,main_sector,sub_sector,unit_name,funder,agreement_number,agreement_name,address,community_type,start_date,end_date,completion_pct,source_payload,source_updated_at,updated_at)
            SELECT x.project_number,x.project_name,x.project_type,x.project_status,x.branch_name,x.project_officer,x.main_sector,x.sub_sector,x.unit_name,x.funder,x.agreement_number,x.agreement_name,x.address,x.community_type,
-             CASE WHEN x.start_date ~ '^\\d{4}-\\d{2}-\\d{2}' THEN x.start_date::date ELSE NULL END,
-             CASE WHEN x.end_date ~ '^\\d{4}-\\d{2}-\\d{2}' THEN x.end_date::date ELSE NULL END,
+             x.start_date::date,
+             x.end_date::date,
              x.completion_pct,x.source_payload,now(),now()
            FROM jsonb_to_recordset($1::jsonb) AS x(
              project_number text,project_name text,project_type text,project_status text,branch_name text,project_officer text,main_sector text,sub_sector text,unit_name text,funder text,agreement_number text,agreement_name text,address text,community_type text,start_date text,end_date text,completion_pct numeric,source_payload jsonb
