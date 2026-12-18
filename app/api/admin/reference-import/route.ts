@@ -56,7 +56,12 @@ function dedupe<T>(rows: T[], key: (r: T) => string) {
 
 export async function POST(request: Request) {
   const access = await requireChmPermission("branches.manage");
-  if (!access.ok) return NextResponse.json({ error: access.reason }, { status: access.status });
+  if (!access.ok) return NextResponse.json({ error: access.reason }, { status: access.status, headers: { "Cache-Control": "no-store" } });
+  // Reference imports modify shared, cross-branch master data. A branch-scoped
+  // manager must never be able to import data for every branch.
+  if (access.scope !== "all_branches") {
+    return NextResponse.json({ error: "global_scope_required" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
 
   // Fail closed before accepting a file when the app connection is read-only.
   // This avoids a misleading import attempt and guarantees no write is attempted.
@@ -184,11 +189,11 @@ export async function POST(request: Request) {
       [kind,file.name,imported,skipped,access.userId,JSON.stringify({ submittedRows: csv.length })]
     );
     await client.query("COMMIT");
-    return NextResponse.json({ ok: true, kind, submitted: csv.length, imported, skipped, message: "Reference import committed." });
+    return NextResponse.json({ ok: true, kind, submitted: csv.length, imported, skipped, message: "Reference import committed." }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     await client.query("ROLLBACK");
-    const message = error instanceof Error ? error.message : "Import failed";
-    return NextResponse.json({ error: message }, { status: 400 });
+    // Do not expose SQL, constraint, or connection details to the caller.
+    return NextResponse.json({ error: "REFERENCE_IMPORT_FAILED" }, { status: 400, headers: { "Cache-Control": "no-store" } });
   } finally {
     client.release();
   }
