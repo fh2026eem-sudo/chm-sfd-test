@@ -1,7 +1,6 @@
 import SignOutButton from "@/components/auth/sign-out-button";
 import { redirect } from "next/navigation";
-import { getAuthenticatedSession } from "@/lib/auth/session";
-import { getDbPool } from "@/lib/db";
+import { getChmAccess } from "@/lib/authorization";
 
 export const dynamic = "force-dynamic";
 
@@ -19,34 +18,60 @@ const modules = [
 ];
 
 export default async function HomePage() {
-  const session = await getAuthenticatedSession();
-  if (!session) redirect("/auth/sign-in");
-  const pool = getDbPool();
-  let counts = { projects: 0, locations: 0, categories: 0, field_activities: 0, complaint_boxes: 0, opening_minutes: 0 };
-  let profile: { email: string; display_name: string | null; branch_id: number | null; branch_name: string | null; role_key: string | null; account_status: string } | null = null;
-  if (pool && session?.user) {
-    const [countResult, profileResult] = await Promise.all([
-      pool.query("SELECT (SELECT count(*)::int FROM public.chm_projects) AS projects, (SELECT count(*)::int FROM public.chm_reference_locations) AS locations, (SELECT count(*)::int FROM public.chm_reference_categories) AS categories, (SELECT count(*)::int FROM public.chm_field_activities) AS field_activities, (SELECT count(*)::int FROM public.chm_complaint_boxes) AS complaint_boxes, (SELECT count(*)::int FROM public.chm_box_opening_minutes) AS opening_minutes"),
-      pool.query("SELECT p.email, p.display_name, p.branch_id, b.branch_name, p.role_key, p.account_status FROM public.chm_user_profiles p LEFT JOIN public.chm_branches b ON b.branch_id = p.branch_id WHERE p.auth_user_id = $1 LIMIT 1", [session.user.id])
-    ]);
-    counts = countResult.rows[0] ?? counts;
-    profile = profileResult.rows[0] ?? null;
+  const access = await getChmAccess();
+  if (!access.ok) {
+    if (access.status === 401) redirect("/auth/sign-in");
+    redirect("/auth/sign-in?error=account_access");
   }
+
+  const profile = access.profile;
+  const permissions = (profile.permissions ?? {}) as Record<string, unknown>;
+  const isGlobalAdmin =
+    profile.role_key === "system_admin" &&
+    permissions.scope === "all_branches";
+  const branchFilter = isGlobalAdmin ? null : profile.branch_name;
+
+  const countResult = await access.pool.query(
+    `SELECT
+       (SELECT count(*)::int FROM public.chm_projects p
+         WHERE ($1::text IS NULL OR p.branch_name = $1)) AS projects,
+       (SELECT count(*)::int FROM public.chm_reference_locations) AS locations,
+       (SELECT count(*)::int FROM public.chm_reference_categories) AS categories,
+       (SELECT count(*)::int FROM public.chm_field_activities a
+         WHERE ($1::text IS NULL OR a.branch_name = $1)) AS field_activities,
+       (SELECT count(*)::int
+          FROM public.chm_complaint_boxes b
+          JOIN public.chm_projects p ON p.project_number = b.project_number
+         WHERE ($1::text IS NULL OR p.branch_name = $1)) AS complaint_boxes,
+       (SELECT count(*)::int
+          FROM public.chm_box_opening_minutes m
+          JOIN public.chm_complaint_boxes b ON b.box_no = m.box_no
+          JOIN public.chm_projects p ON p.project_number = b.project_number
+         WHERE ($1::text IS NULL OR p.branch_name = $1)) AS opening_minutes`,
+    [branchFilter]
+  );
+  const counts = countResult.rows[0] ?? {
+    projects: 0, locations: 0, categories: 0,
+    field_activities: 0, complaint_boxes: 0, opening_minutes: 0
+  };
+
   const metrics = [
-    { label: "المشاريع", value: counts.projects.toLocaleString("en-US"), note: "سجلات مرجع المشاريع" },
-    { label: "المواقع", value: counts.locations.toLocaleString("en-US"), note: "سجلات مرجع المواقع" },
-    { label: "التصنيفات", value: counts.categories.toLocaleString("en-US"), note: "سجلات مرجع التصنيفات" },
-    { label: "الأنشطة الميدانية", value: counts.field_activities.toLocaleString("en-US"), note: "سجلات تشغيلية" },
-    { label: "صناديق الشكاوى", value: counts.complaint_boxes.toLocaleString("en-US"), note: "سجلات تشغيلية" },
-    { label: "محاضر الفتح", value: counts.opening_minutes.toLocaleString("en-US"), note: "سجلات تشغيلية" }
+    { label: "المشاريع", value: counts.projects.toLocaleString("en-US"), note: isGlobalAdmin ? "سجلات مرجع المشاريع — جميع الفروع" : "سجلات مرجع المشاريع — فرعك" },
+    { label: "المواقع", value: counts.locations.toLocaleString("en-US"), note: "مرجع المواقع المشترك" },
+    { label: "التصنيفات", value: counts.categories.toLocaleString("en-US"), note: "مرجع التصنيفات المشترك" },
+    { label: "الأنشطة الميدانية", value: counts.field_activities.toLocaleString("en-US"), note: "سجلات نطاق الفرع" },
+    { label: "صناديق الشكاوى", value: counts.complaint_boxes.toLocaleString("en-US"), note: "سجلات نطاق الفرع" },
+    { label: "محاضر الفتح", value: counts.opening_minutes.toLocaleString("en-US"), note: "سجلات نطاق الفرع" }
   ];
+
   return <div className="shell">
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">CH</div><div><strong>CHM-SFD</strong><small>نظام إدارة الشكاوى</small></div></div>
       <div className="nav-title">القائمة الرئيسية</div>
       <a className="nav-item active" href="/">لوحة المعلومات</a>
       {modules.map(item => <a className="nav-item" href={`/modules/${item.slug}`} key={item.slug}>{item.title}</a>)}
-      <a className="nav-item" href="/admin/reference-import">استيراد البيانات المرجعية</a><div className="sidebar-note">نسخة اختبار غير إنتاجية. صفحات الوحدات تعريفية حتى اكتمال واجهات API والصلاحيات واختبارات القبول.</div>
+      <a className="nav-item" href="/admin/reference-import">استيراد البيانات المرجعية</a>
+      <div className="sidebar-note">نسخة اختبار غير إنتاجية. صفحات الوحدات تعريفية حتى اكتمال واجهات API والصلاحيات واختبارات القبول.</div>
     </aside>
     <main className="main">
       <header className="topbar"><div><strong>مساحة العمل</strong><br/><small>إدارة الشكاوى والمساءلة المجتمعية</small></div><div className="topbar-actions"><div className="user-chip">بيئة الاختبار — TEST</div><SignOutButton /></div></header>
@@ -58,7 +83,11 @@ export default async function HomePage() {
           <div className="notice">تنبيه: أعداد المراجع تعرض السجلات الموجودة فعلياً في قاعدة الاختبار. لا توجد حتى الآن سجلات تشغيلية فعلية للعمليات أو الأنشطة أو الصناديق أو المحاضر؛ لا تستخدم بيانات تجريبية على أنها بيانات المؤسسة الحقيقية.</div>
         </section>
         <section className="panel"><h2>حالة الحساب والصلاحيات</h2>
-          {profile ? <><p>الحساب: <strong>{profile.display_name || profile.email}</strong></p><p>حالة ملف الصلاحيات: <strong>{profile.account_status === "active" ? "نشط" : profile.account_status}</strong></p><p>الفرع: <strong>{profile.branch_name || "غير محدد"}</strong> — الدور: <strong>{profile.role_key === "system_admin" ? "مدير النظام" : profile.role_key || "غير محدد"}</strong></p><div className="notice">تم تفعيل ملف مدير النظام بنطاق جميع الفروع في قاعدة الاختبار. هذا لا يعني أن كل الوحدات أصبحت تشغيلية؛ ما زال ربط واجهات كل وحدة واختبارها مطلوباً.</div></> : <p>لم يتم العثور على ملف صلاحيات مرتبط بالحساب بعد.</p>}
+          <p>الحساب: <strong>{profile.display_name || profile.email}</strong></p>
+          <p>حالة ملف الصلاحيات: <strong>نشط</strong></p>
+          <p>الفرع: <strong>{profile.branch_name}</strong> — الدور: <strong>{profile.role_key === "system_admin" ? "مدير النظام" : profile.role_key}</strong></p>
+          <p>نطاق عرض لوحة المعلومات: <strong>{isGlobalAdmin ? "جميع الفروع (مدير النظام)" : "الفرع المرتبط بالحساب فقط"}</strong></p>
+          <div className="notice">تم تطبيق نطاق الفرع على مؤشرات المشاريع والأنشطة والصناديق والمحاضر. المواقع والتصنيفات مراجع مشتركة. هذا لا يعني أن الوحدات أصبحت تشغيلية؛ ما زال ربط واجهات كل وحدة واختبارها مطلوباً.</div>
           <p>واجهة فحص الجاهزية المحمية: <code>/api/readiness</code>. فحص قاعدة البيانات: <code>/api/health</code>.</p>
         </section>
         <div className="footer">CHM-SFD V11.2 · بيئة الاختبار · لا تعتبر هذه الواجهة اعتماداً تشغيلياً أو إطلاقاً للإنتاج</div>
