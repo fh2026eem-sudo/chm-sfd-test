@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { requireChmPermission } from "@/lib/authorization";
-import { getDbPool } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,12 +9,14 @@ export async function GET() {
   if (!access.ok) {
     return NextResponse.json({ error: access.reason }, { status: access.status, headers: { "Cache-Control": "no-store" } });
   }
-
-  const pool = getDbPool();
-  if (!pool) return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
+  // These diagnostics aggregate records across branches; only global administrators
+  // may inspect the totals. Branch-scoped report users must not receive global counts.
+  if (access.scope !== "all_branches") {
+    return NextResponse.json({ error: "global_scope_required" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
 
   try {
-    const counts = await pool.query(`
+    const counts = await access.pool.query(`
       SELECT
         (SELECT count(*)::int FROM public.chm_projects) AS projects,
         (SELECT count(*)::int FROM public.chm_reference_locations) AS locations,
