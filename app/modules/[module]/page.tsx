@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireChmPermission, type ChmPermission } from "@/lib/authorization";
 
+// This page reads the request's authenticated session/cookies and must never be statically prerendered.
+export const dynamic = "force-dynamic";
+
 const modules = {
   operations: { title: "إدارة العمليات", description: "تسجيل ومراجعة الشكاوى والبلاغات والطلبات والمقترحات والاستعلامات والإطراءات، مع إدارة التكرار والإحالات والردود وسجل حركة العملية.", items: ["إدخال عملية جديدة", "سجل العمليات والبحث والفرز", "مراجعة واعتماد مدخل البيانات", "إعادة العملية للتصحيح", "ربط العملية المكررة بالعملية الرئيسة"] },
   "field-management": { title: "الإدارة الميدانية", description: "إدارة الأنشطة الميدانية والتوعية الأساسية والمتكررة، وبيانات اللجان وفريق المشروع والمخرجات والمرفقات.", items: ["بيانات المشروع المرجعية", "التوعية الأساسية والمتكررة", "حضور وغياب اللجنة المجتمعية", "حضور وغياب فريق المشروع", "توعية المستفيدين والملصقات والبرشورات"] },
