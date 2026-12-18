@@ -13,6 +13,7 @@ export default function SignInPage() {
         <h1>تسجيل الدخول</h1>
         <p>أدخل بيانات الحساب المخصص لفرعك للوصول إلى نظام CHM-SFD.</p>
         <SignInForm />
+        <small className="auth-footnote"><a href="/auth/activate">تفعيل الحساب لأول مرة أو تعيين كلمة المرور</a></small>
         <small className="auth-footnote">إنشاء الحسابات يتم بواسطة إدارة النظام. التسجيل الذاتي غير متاح.</small>
       </section>
     </main>

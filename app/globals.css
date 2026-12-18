@@ -24,3 +24,7 @@
 .auth-error{color:#a52c2c;background:#fff0f0;border-radius:8px;padding:10px;font-size:13px}
 .auth-footnote{display:block;margin-top:22px;color:var(--muted);line-height:1.8}
 @media(max-width:560px){.topbar-actions{gap:6px}.user-chip{display:none}.auth-panel{padding:24px}}
+
+.auth-notice{color:#245b55;background:#e8f3f1;border-radius:8px;padding:10px;font-size:13px;line-height:1.7}
+.auth-secondary{background:#fff!important;color:var(--brand)!important;border:1px solid var(--line)!important;margin-top:0!important}
+.auth-footnote a{color:var(--brand);text-decoration:underline}
