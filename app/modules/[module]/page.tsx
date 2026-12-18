@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getChmAccess } from "@/lib/authorization";
+import { requireChmPermission, type ChmPermission } from "@/lib/authorization";
 
 const modules = {
   operations: { title: "إدارة العمليات", description: "تسجيل ومراجعة الشكاوى والبلاغات والطلبات والمقترحات والاستعلامات والإطراءات، مع إدارة التكرار والإحالات والردود وسجل حركة العملية.", items: ["إدخال عملية جديدة", "سجل العمليات والبحث والفرز", "مراجعة واعتماد مدخل البيانات", "إعادة العملية للتصحيح", "ربط العملية المكررة بالعملية الرئيسة"] },
@@ -19,15 +19,30 @@ export function generateStaticParams() {
   return Object.keys(modules).map(module => ({ module }));
 }
 
+const modulePermissions: Record<keyof typeof modules, ChmPermission> = {
+  operations: "operations.read",
+  "field-management": "field_management.read",
+  "complaint-boxes": "complaint_boxes.read",
+  reports: "reports.read",
+  "corrective-actions": "operations.read",
+  "monitoring-evaluation": "monitoring_evaluation.read",
+  inventory: "inventory.read",
+  alerts: "operations.read",
+  users: "users.read",
+  settings: "branches.read"
+};
+
 export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
-  const access = await getChmAccess();
-  if (!access.ok) {
-    if (access.status === 401) redirect("/auth/sign-in");
-    redirect("/auth/sign-in?error=account_access");
-  }
   const { module } = await params;
   const item = modules[module as keyof typeof modules];
   if (!item) notFound();
+
+  const access = await requireChmPermission(modulePermissions[module as keyof typeof modules]);
+  if (!access.ok) {
+    if (access.status === 401) redirect("/auth/sign-in");
+    if (access.status === 403) redirect("/?error=module_access_denied");
+    redirect("/auth/sign-in?error=account_access");
+  }
 
   return <div className="shell">
     <aside className="sidebar">
