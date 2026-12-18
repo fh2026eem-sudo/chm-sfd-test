@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getChmAccess } from "@/lib/authorization";
+import { requireChmPermission } from "@/lib/authorization";
 import { getDbPool } from "@/lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const access = await getChmAccess();
+  const access = await requireChmPermission("reports.read");
   if (!access.ok) {
     return NextResponse.json({ error: access.reason }, { status: access.status, headers: { "Cache-Control": "no-store" } });
   }
@@ -28,18 +28,9 @@ export async function GET() {
     const roleAssigned = access.profile.account_status === "active" && Boolean(access.profile.branch_id && access.profile.role_key);
     return NextResponse.json({
       status: "ok",
-      account: {
-        email: access.profile.email,
-        displayName: access.profile.display_name,
-        branch: access.profile.branch_name,
-        branchId: access.profile.branch_id,
-        role: access.profile.role_key,
-        status: access.profile.account_status,
-        scope: access.profile.permissions?.scope ?? "branch"
-      },
       data: counts.rows[0],
       profileAssigned: roleAssigned,
-      moduleApiAuthorization: "foundation_added_module_routes_still_require_integration"
+      moduleApiAuthorization: "module_pages_permission_gated"
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Readiness query failed" }, { status: 503, headers: { "Cache-Control": "no-store" } });
