@@ -190,7 +190,7 @@ export async function POST(request: Request) {
     );
     await client.query("COMMIT");
     return NextResponse.json({ ok: true, kind, submitted: csv.length, imported, skipped, message: "Reference import committed." }, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) {
+  } catch {
     await client.query("ROLLBACK");
     // Do not expose SQL, constraint, or connection details to the caller.
     return NextResponse.json({ error: "REFERENCE_IMPORT_FAILED" }, { status: 400, headers: { "Cache-Control": "no-store" } });
