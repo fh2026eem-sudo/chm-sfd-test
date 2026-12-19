@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireChmPermission } from "@/lib/authorization";
+import { getReferenceImportPool } from "@/lib/reference-import-db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,9 +64,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "global_scope_required" }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
 
-  // Fail closed before accepting a file when the app connection is read-only.
-  // This avoids a misleading import attempt and guarantees no write is attempted.
-  const permissions = await access.pool.query(`
+  // Reference writes use a dedicated least-privilege connection, separate from the app read-only connection.
+  const importPool = getReferenceImportPool();
+  if (!importPool) {
+    return NextResponse.json({ error: "استيراد المراجع غير مهيأ في بيئة الاختبار." }, { status: 503 });
+  }
+  const permissions = await importPool.query(`
     SELECT
       has_table_privilege(current_user, 'public.chm_projects', 'INSERT') AS projects_insert,
       has_table_privilege(current_user, 'public.chm_projects', 'UPDATE') AS projects_update,
@@ -94,7 +98,7 @@ export async function POST(request: Request) {
   const csv = parseCsv(await file.text());
   if (!csv.length) return NextResponse.json({ error: "The CSV file contains no data rows." }, { status: 400 });
 
-  const client = await access.pool.connect();
+  const client = await importPool.connect();
   let imported = 0;
   let skipped = 0;
   try {
