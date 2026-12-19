@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireChmPermission } from "@/lib/authorization";
+import { getOperationsPool } from "@/lib/operations-db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,13 +19,15 @@ function textValue(value: unknown, max = 4000): string {
 export async function GET(request: Request) {
   const access = await requireChmPermission("operations.read");
   if (!access.ok) return NextResponse.json({ error: access.reason }, { status: access.status });
+  const operationsPool = getOperationsPool();
+  if (!operationsPool) return NextResponse.json({ error: "اتصال العمليات غير مهيأ في بيئة الاختبار." }, { status: 503 });
   const url = new URL(request.url);
   const search = (url.searchParams.get("q") ?? "").trim().slice(0, 120);
   const status = (url.searchParams.get("status") ?? "").trim().slice(0, 80);
   const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") ?? 50) || 50));
   const branchId = access.scope === "all_branches" ? null : access.profile.branch_id;
   try {
-    const result = await access.pool.query(
+    const result = await operationsPool.query(
       `SELECT o.operation_id, o.operation_number, o.operation_type, o.status, o.priority,
               o.subject, o.summary, o.intake_channel, o.project_number, p.project_name,
               b.branch_name, o.due_at, o.created_at, o.updated_at
@@ -78,7 +81,9 @@ export async function POST(request: Request) {
     ? requestedBranch : access.profile.branch_id;
   if (!branchId) return NextResponse.json({ error: "لا يوجد فرع مرتبط بالحساب." }, { status: 403 });
 
-  const client = await access.pool.connect();
+  const operationsPool = getOperationsPool();
+  if (!operationsPool) return NextResponse.json({ error: "اتصال العمليات غير مهيأ في بيئة الاختبار." }, { status: 503 });
+  const client = await operationsPool.connect();
   try {
     await client.query("BEGIN");
     const branch = await client.query(
