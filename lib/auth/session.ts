@@ -8,13 +8,13 @@ import { auth } from "@/lib/auth/server";
  * or any application permission; callers must enforce those separately.
  */
 export async function getAuthenticatedSession() {
-  const { data: session, error } = await auth.getSession();
-
-  if (error || !session?.user?.id) {
+  try {
+    const { data: session, error } = await auth.getSession();
+    if (error || !session?.user?.id) return null;
+    return session;
+  } catch {
     return null;
   }
-
-  return session;
 }
 
 /**
