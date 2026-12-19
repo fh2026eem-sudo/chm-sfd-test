@@ -5,7 +5,6 @@ import { getOperationsPool } from "@/lib/operations-db";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const operationTypes = ["شكوى", "بلاغ", "طلب", "مقترح", "استعلام", "إطراء"] as const;
 const priorities = ["عادية", "عاجلة"] as const;
 type JsonObject = Record<string, unknown>;
 
@@ -57,17 +56,23 @@ export async function POST(request: Request) {
   catch { return NextResponse.json({ error: "صيغة الطلب غير صحيحة." }, { status: 400 }); }
 
   const source = objectValue(body.sourcePayload);
-  const operationType = textValue(source["نوع العملية"], 30);
+  const operationType = textValue(source["نوع العملية"], 100);
   const subject = textValue(source["الموضوع"], 500);
-  const summary = textValue(source["ملخص العميلة"], 8000);
+  const summary = textValue(source["ملخص العملية"], 8000);
   const priority = textValue(source["الأولوية"] || "عادية", 20);
   const projectNumber = textValue(source["رقم المشروع"], 80) || null;
   const dueAt = textValue(source["تاريخ الاستحقاق"], 20) || null;
-  if (!operationTypes.includes(operationType as typeof operationTypes[number])) {
-    return NextResponse.json({ error: "اختر نوع عملية صحيحاً." }, { status: 400 });
+  if (!operationType) {
+    return NextResponse.json({ error: "نوع العملية حقل إلزامي." }, { status: 400 });
   }
   if (!subject || !summary) {
     return NextResponse.json({ error: "الموضوع وملخص العملية حقول إلزامية." }, { status: 400 });
+  }
+  if (source["حالة العملية"] && textValue(source["حالة العملية"],80) !== "جديدة") {
+    return NextResponse.json({ error: "حالة العملية تُحدد تلقائياً عند التسجيل ولا يمكن تغييرها من نموذج الإدخال." }, { status: 400 });
+  }
+  if (source["رقم العملية"] || source["منفذ الإضافة"] || source["تاريخ الاضافة"] || source["منفذ الإغلاق"]) {
+    return NextResponse.json({ error: "الحقول الإدارية تُنشأ تلقائياً ولا تقبل الإدخال اليدوي." }, { status: 400 });
   }
   if (!priorities.includes(priority as typeof priorities[number])) {
     return NextResponse.json({ error: "الأولوية يجب أن تكون عادية أو عاجلة." }, { status: 400 });
@@ -106,6 +111,11 @@ export async function POST(request: Request) {
       source["اسم المشروع"] = project.rows[0].project_name;
     }
     source["الفرع"] = branch.rows[0].branch_name;
+    source["حالة العملية"] = "جديدة";
+    source["الأولوية"] = priority;
+    source["رقم العملية"] = null;
+    source["تاريخ الاضافة"] = new Date().toISOString();
+    source["منفذ الإضافة"] = access.profile.display_name;
     const complainant = {
       "اسم مقدم العملية": source["اسم مقدم العملية"] ?? null,
       "الجنس": source["الجنس"] ?? null,
