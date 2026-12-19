@@ -101,14 +101,31 @@ export async function POST(request: Request) {
     }
     if (projectNumber) {
       const project = await client.query(
-        "SELECT project_number, project_name, branch_name FROM public.chm_projects WHERE project_number=$1",
+        "SELECT project_number, project_name, branch_name, project_officer, main_sector, sub_sector, unit_name, funder, project_type, agreement_number, agreement_name, contract_number, implementing_partner, address, community_type, start_date, end_date, project_status FROM public.chm_projects WHERE project_number=$1",
         [projectNumber]
       );
       if (!project.rows[0] || (access.scope !== "all_branches" && project.rows[0].branch_name !== access.profile.branch_name)) {
         await client.query("ROLLBACK");
         return NextResponse.json({ error: "المشروع غير موجود ضمن نطاق الفرع المسموح." }, { status: 400 });
       }
-      source["اسم المشروع"] = project.rows[0].project_name;
+      const p = project.rows[0];
+      source["اسم المشروع"] = p.project_name;
+      source["الفرع"] = p.branch_name;
+      source["ضابط المشروع"] = p.project_officer;
+      source["القطاع الرئيسي"] = p.main_sector;
+      source["القطاع الفرعي"] = p.sub_sector;
+      source["الوحدة"] = p.unit_name;
+      source["الممول"] = p.funder;
+      source["نوع المشروع"] = p.project_type;
+      source["رقم الاتفاقية"] = p.agreement_number;
+      source["الاتفاقية"] = p.agreement_name;
+      source["رقم العقد"] = p.contract_number;
+      source["الشريك المنفذ"] = p.implementing_partner;
+      source["العنوان"] = p.address;
+      source["طبيعة المجتمع"] = p.community_type;
+      source["تاريخ البدء"] = p.start_date;
+      source["تاريخ الانتهاء"] = p.end_date;
+      source["مرحلة المشروع"] = p.project_status;
     }
     source["الفرع"] = branch.rows[0].branch_name;
     source["حالة العملية"] = "جديدة";
