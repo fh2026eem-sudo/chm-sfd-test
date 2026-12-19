@@ -1,120 +1,47 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-type Operation = {
-  operation_id: number; operation_number: string; operation_type: string; status: string;
-  priority: string; subject: string; summary: string; project_number: string | null;
-  project_name?: string | null; branch_name?: string; created_at: string;
-};
-type Branch = { branch_id: number; branch_name: string };
-const types = ["شكوى","بلاغ","طلب","مقترح","استعلام","إطراء"];
+type Operation = { operation_id:number; operation_number:string; operation_type:string; status:string; priority:string; subject:string; summary:string; project_number:string|null; project_name?:string|null; branch_name?:string; created_at:string };
+type Branch = { branch_id:number; branch_name:string };
+const headers=["رقم العملية","نوع العملية","منفذ الإضافة","تاريخ الاضافة","تاريخ الاستحقاق","حالة العملية","قناة الاستلام","رقم الهاتف","اسم مقدم العملية","الجنس","صفة مقدم العملية","رقم الجوال","رقم أخر/الفاكس","البريد الإلكتروني","الفرع","المحافظة","المديرية","العزلة","القرية/الحي","المشتكى ضده","الموضوع","ملخص العملية","البيانات الإضافية","مرفقات العملية","درجة الحساسية","التصنيف الرئيسي","التصنيف الفرعي","التصنيف الفرعي الثاني","رقم المحضر","الأولوية","رقم المشروع","اسم المشروع","ضابط المشروع","القطاع الرئيسي","القطاع الفرعي","الوحدة","الممول","نوع المشروع","رقم الاتفاقية","الاتفاقية","رقم العقد","الشريك المنفذ","العنوان","طبيعة المجتمع","تاريخ البدء","تاريخ الانتهاء","مرحلة المشروع","الإحالة للمعنيين","المعني بالرد","نص رد المعني","مرفقات رد المعني","حالة الرد","قرار الرد","ملاحظات/مبررات الرد","منفذ الإحالة","تاريخ الإحالة","تاريخ آخر إحالة","تاريخ الرد الداخلي","تاريخ الاستحقاق للرد","فترة الاستحقاق (يوم)","حالة المدة/ مدة التأخير","عدد مرات الإحالة/المراجعة","نص الرد النهائي","قنوات الرد على الشاكي","نص رسالة الرد","تاريخ الرد النهائي","منفذ الرد النهائي","حالة الرد النهائي","مرفقات الإغلاق","التقييم النهائي","تطلب تطوير","تاريخ الإغلاق","منفذ الإغلاق","نوع الإدخال","مصدر_الاستيراد","معرف_السجل_المصدر","تاريخ_الاستيراد","ملاحظات"];
+const groups=[
+ {title:"بيانات التسجيل",keys:headers.slice(1,15).concat(["الموضوع","ملخص العملية","البيانات الإضافية","مرفقات العملية","درجة الحساسية","التصنيف الرئيسي","التصنيف الفرعي","التصنيف الفرعي الثاني","رقم المحضر","الأولوية"])},
+ {title:"المشروع والموقع",keys:["الفرع","المحافظة","المديرية","العزلة","القرية/الحي","رقم المشروع","اسم المشروع","ضابط المشروع","القطاع الرئيسي","القطاع الفرعي","الوحدة","الممول","نوع المشروع","رقم الاتفاقية","الاتفاقية","رقم العقد","الشريك المنفذ","العنوان","طبيعة المجتمع","تاريخ البدء","تاريخ الانتهاء","مرحلة المشروع"]},
+ {title:"الإحالات والردود والإغلاق — تدار عبر مراحل سير العمل",keys:headers.slice(47,73)},
+ {title:"بيانات التكامل والمصدر",keys:headers.slice(73)}
+];
+const managed=new Set(["رقم العملية","منفذ الإضافة","تاريخ الاضافة","حالة العملية","الفرع","اسم المشروع","ضابط المشروع","القطاع الرئيسي","القطاع الفرعي","الوحدة","الممول","نوع المشروع","رقم الاتفاقية","الاتفاقية","رقم العقد","الشريك المنفذ","العنوان","طبيعة المجتمع","تاريخ البدء","تاريخ الانتهاء","مرحلة المشروع",...headers.slice(47,78)]);
+const dateFields=new Set(["تاريخ الاستحقاق","تاريخ البدء","تاريخ الانتهاء"]);
+const multiFields=new Set(["ملخص العملية","البيانات الإضافية","ملاحظات","ملاحظات/مبررات الرد","نص رد المعني","نص الرد النهائي","نص رسالة الرد","مرفقات العملية","مرفقات رد المعني","مرفقات الإغلاق"]);
 
 export default function OperationsWorkspace({canCreate,branches,defaultBranchId}:{canCreate:boolean;branches:Branch[];defaultBranchId:number|null}) {
-  const [rows,setRows] = useState<Operation[]>([]);
-  const [q,setQ] = useState("");
-  const [busy,setBusy] = useState(false);
-  const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
-  const [showForm,setShowForm] = useState(false);
-  const [type,setType] = useState("شكوى");
-  const [priority,setPriority] = useState("عادية");
-  const [subject,setSubject] = useState("");
-  const [summary,setSummary] = useState("");
-  const [project,setProject] = useState("");
-  const [channel,setChannel] = useState("");
-  const [complainant,setComplainant] = useState("");
-  const [phone,setPhone] = useState("");
-  const [branchId,setBranchId] = useState(String(defaultBranchId ?? ""));
-
-  const load = useCallback(async () => {
-    setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/operations?q="+encodeURIComponent(q),{cache:"no-store"});
-      const result = await response.json();
-      if(!response.ok) throw new Error(result.error || "تعذر تحميل العمليات.");
-      setRows(result.operations ?? []);
-    } catch(e) { setError(e instanceof Error ? e.message : "تعذر تحميل العمليات."); }
-    finally { setBusy(false); }
-  },[q]);
-  useEffect(()=>{void load();},[load]);
-
-  async function save(e:React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError(""); setNotice("");
-    const sourcePayload:Record<string,string> = {
-      "نوع العملية":type,"الأولوية":priority,"الموضوع":subject.trim(),
-      "ملخص العميلة":summary.trim(),"رقم المشروع":project.trim(),
-      "قناة الاستلام":channel.trim(),"اسم مقدم العملية":complainant.trim(),
-      "رقم الهاتف":phone.trim()
-    };
-    try {
-      const response=await fetch("/api/operations",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({sourcePayload,branchId:branchId ? Number(branchId) : undefined})});
-      const result=await response.json();
-      if(!response.ok) throw new Error(result.error || "تعذر حفظ العملية.");
-      setNotice("تم تسجيل العملية "+result.operation.operation_number+" بنجاح.");
-      setSubject("");setSummary("");setProject("");setChannel("");setComplainant("");setPhone("");
-      setShowForm(false);await load();
-    } catch(e) {setError(e instanceof Error?e.message:"تعذر حفظ العملية.");}
-    finally {setBusy(false);}
-  }
-
-  return <div className="shell">
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark">CH</div><div><strong>CHM-SFD</strong><small>نظام إدارة الشكاوى</small></div></div>
-      <div className="nav-title">التنقل</div><a className="nav-item" href="/">لوحة المعلومات</a>
-      <a className="nav-item active" href="/modules/operations">إدارة العمليات</a>
-      <div className="sidebar-note">بيئة اختبار غير إنتاجية. سجلات هذه الوحدة محفوظة في قاعدة الاختبار فقط.</div>
-    </aside>
-    <main className="main">
-      <header className="topbar"><div><strong>إدارة العمليات</strong><br/><small>CHM-SFD V11.2 — TEST</small></div><a className="user-chip" href="/">العودة إلى لوحة المعلومات</a></header>
-      <section className="content">
-        <div className="page-heading"><div><h1>سجل العمليات</h1><p>تسجيل الشكاوى والبلاغات والطلبات والمقترحات والاستعلامات والإطراءات.</p></div><span className="env-pill">بيئة اختبار</span></div>
-        {error && <div className="notice" role="alert">{error}</div>}
-        {notice && <div className="notice" role="status">{notice}</div>}
-        <section className="panel">
-          <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",justifyContent:"space-between"}}>
-            <h2>العمليات المسجلة</h2>
-            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-              <input aria-label="بحث" value={q} onChange={e=>setQ(e.target.value)} placeholder="بحث برقم العملية أو الموضوع أو المشروع" style={{border:"1px solid #e2e9ed",borderRadius:8,padding:10,minWidth:240}}/>
-              <button type="button" onClick={()=>void load()} disabled={busy} className="sign-out-button">تحديث</button>
-              {canCreate && <button type="button" onClick={()=>setShowForm(v=>!v)} className="sign-out-button">{showForm?"إغلاق النموذج":"إضافة عملية"}</button>}
-            </div>
-          </div>
-          {showForm && <form onSubmit={save} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12,marginTop:20}}>
-            <label>نوع العملية<select required value={type} onChange={e=>setType(e.target.value)} style={fieldStyle}>{types.map(x=><option key={x}>{x}</option>)}</select></label>
-            <label>الأولوية<select value={priority} onChange={e=>setPriority(e.target.value)} style={fieldStyle}><option>عادية</option><option>عاجلة</option></select></label>
-            {branches.length>0 && <label>الفرع<select value={branchId} onChange={e=>setBranchId(e.target.value)} style={fieldStyle}>{branches.map(b=><option key={b.branch_id} value={b.branch_id}>{b.branch_name}</option>)}</select></label>}
-            <label>رقم المشروع (اختياري)<input value={project} onChange={e=>setProject(e.target.value)} style={fieldStyle} /></label>
-            <label>قناة الاستلام<input value={channel} onChange={e=>setChannel(e.target.value)} style={fieldStyle}/></label>
-            <label>اسم مقدم العملية<input value={complainant} onChange={e=>setComplainant(e.target.value)} style={fieldStyle}/></label>
-            <label>رقم الهاتف<input value={phone} onChange={e=>setPhone(e.target.value)} style={fieldStyle} inputMode="tel"/></label>
-            <label style={{gridColumn:"1/-1"}}>الموضوع<input required value={subject} onChange={e=>setSubject(e.target.value)} style={fieldStyle}/></label>
-            <label style={{gridColumn:"1/-1"}}>ملخص العملية<textarea required rows={4} value={summary} onChange={e=>setSummary(e.target.value)} style={fieldStyle}/></label>
-            <div style={{gridColumn:"1/-1",display:"flex",gap:10}}>
-              <button disabled={busy} className="sign-out-button" type="submit">{busy?"جارٍ الحفظ…":"حفظ العملية"}</button>
-              <button disabled={busy} className="sign-out-button" type="button" onClick={()=>setShowForm(false)}>إلغاء</button>
-            </div>
-          </form>}
-          <div style={{overflowX:"auto",marginTop:18}}>
-            <table style={{width:"100%",borderCollapse:"collapse",minWidth:760}}>
-              <thead><tr>{["رقم العملية","النوع","الموضوع","رقم المشروع","الفرع","الأولوية","الحالة","تاريخ التسجيل"].map(x=><th key={x} style={cellHead}>{x}</th>)}</tr></thead>
-              <tbody>{rows.map(row=><tr key={row.operation_id}>
-                <td style={cell}>{row.operation_number}</td><td style={cell}>{row.operation_type}</td>
-                <td style={cell}>{row.subject}</td><td style={cell}>{row.project_number||"—"}</td>
-                <td style={cell}>{row.branch_name||"—"}</td><td style={cell}>{row.priority}</td>
-                <td style={cell}>{row.status}</td><td style={cell}>{new Date(row.created_at).toLocaleDateString("ar")}</td>
-              </tr>)}
-              {!rows.length && <tr><td colSpan={8} style={{...cell,textAlign:"center",color:"#657786"}}>{busy?"جارٍ التحميل…":"لا توجد عمليات مسجلة حتى الآن."}</td></tr>}</tbody>
-            </table>
-          </div>
-          <p style={{marginTop:14,fontSize:12}}>تُحفظ حقول النموذج ضمن سجل المصدر، مع الاحتفاظ بمساحة بيانات المصدر الكاملة لبقية حقول ورقة العمليات الـ78. التعديل والمراجعة والإحالة والإغلاق ستُفعّل في المراحل التالية بعد إضافة مسارات انتقال الحالة وسجل التدقيق.</p>
-        </section>
-      </section>
-    </main>
-  </div>;
+ const [rows,setRows]=useState<Operation[]>([]),[q,setQ]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[showForm,setShowForm]=useState(false);
+ const [branchId,setBranchId]=useState(String(defaultBranchId??""));
+ const initial=useMemo(()=>Object.fromEntries(headers.map(h=>[h,""])) as Record<string,string>,[]);
+ const [form,setForm]=useState<Record<string,string>>(initial);
+ const update=(key:string,value:string)=>setForm(old=>({...old,[key]:value}));
+ const load=useCallback(async()=>{setBusy(true);setError("");try{const r=await fetch("/api/operations?q="+encodeURIComponent(q),{cache:"no-store"});const x=await r.json();if(!r.ok)throw new Error(x.error||"تعذر تحميل العمليات.");setRows(x.operations??[]);}catch(e){setError(e instanceof Error?e.message:"تعذر تحميل العمليات.");}finally{setBusy(false);}},[q]);
+ useEffect(()=>{void load();},[load]);
+ async function save(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");setNotice("");
+  const sourcePayload={...form,"الأولوية":form["الأولوية"]||"عادية"};
+  try{const r=await fetch("/api/operations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sourcePayload,branchId:branchId?Number(branchId):undefined})});const x=await r.json();if(!r.ok)throw new Error(x.error||"تعذر حفظ العملية.");setNotice("تم تسجيل العملية "+x.operation.operation_number+" بنجاح.");setForm(initial);setShowForm(false);await load();}catch(e){setError(e instanceof Error?e.message:"تعذر حفظ العملية.");}finally{setBusy(false);}
+ }
+ const field=(key:string)=>{const locked=managed.has(key);const value=key==="الأولوية"?(form[key]||"عادية"):form[key]||"";return <label key={key} style={{display:"block",fontSize:13,color:"#344650"}}>{key}{locked&&<small style={{color:"#788891"}}> — يدار تلقائياً أو في مرحلة لاحقة</small>}{multiFields.has(key)?<textarea rows={3} disabled={locked} value={value} onChange={e=>update(key,e.target.value)} style={fieldStyle}/>:<input type={dateFields.has(key)?"date":"text"} disabled={locked} value={value} onChange={e=>update(key,e.target.value)} style={fieldStyle}/>}</label>};
+ return <div className="shell"><aside className="sidebar"><div className="brand"><div className="brand-mark">CH</div><div><strong>CHM-SFD</strong><small>نظام إدارة الشكاوى</small></div></div><div className="nav-title">التنقل</div><a className="nav-item" href="/">لوحة المعلومات</a><a className="nav-item active" href="/modules/operations">إدارة العمليات</a><div className="sidebar-note">بيئة اختبار غير إنتاجية. سجلات هذه الوحدة محفوظة في قاعدة الاختبار فقط.</div></aside>
+ <main className="main"><header className="topbar"><div><strong>إدارة العمليات</strong><br/><small>CHM-SFD V11.2 — TEST</small></div><a className="user-chip" href="/">العودة إلى لوحة المعلومات</a></header><section className="content">
+ <div className="page-heading"><div><h1>سجل العمليات</h1><p>تسجيل ومتابعة الشكاوى والبلاغات والطلبات والمقترحات والاستعلامات والإطراءات.</p></div><span className="env-pill">بيئة اختبار</span></div>
+ {error&&<div className="notice" role="alert">{error}</div>}{notice&&<div className="notice" role="status">{notice}</div>}
+ <section className="panel"><div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",justifyContent:"space-between"}}><h2>العمليات المسجلة</h2><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input aria-label="بحث" value={q} onChange={e=>setQ(e.target.value)} placeholder="بحث برقم العملية أو الموضوع أو المشروع" style={{border:"1px solid #e2e9ed",borderRadius:8,padding:10,minWidth:240}}/><button type="button" onClick={()=>void load()} disabled={busy} className="sign-out-button">تحديث</button>{canCreate&&<button type="button" onClick={()=>setShowForm(v=>!v)} className="sign-out-button">{showForm?"إغلاق النموذج":"إضافة عملية"}</button>}</div></div>
+ {showForm&&<form onSubmit={save} style={{marginTop:18}}><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+ {field("نوع العملية")}{field("تاريخ الاستحقاق")}{field("قناة الاستلام")}{field("رقم الهاتف")}{field("اسم مقدم العملية")}{field("الجنس")}{field("صفة مقدم العملية")}{field("رقم الجوال")}{field("رقم أخر/الفاكس")}{field("البريد الإلكتروني")}{field("المحافظة")}{field("المديرية")}{field("العزلة")}{field("القرية/الحي")}{field("المشتكى ضده")}{field("الموضوع")}{field("ملخص العملية")}{field("البيانات الإضافية")}{field("مرفقات العملية")}{field("درجة الحساسية")}{field("التصنيف الرئيسي")}{field("التصنيف الفرعي")}{field("التصنيف الفرعي الثاني")}{field("رقم المحضر")}{field("الأولوية")}{field("رقم المشروع")}</div>
+ {branches.length>0&&<label style={{display:"block",marginTop:12}}>الفرع<select required value={branchId} onChange={e=>setBranchId(e.target.value)} style={fieldStyle}>{branches.map(b=><option key={b.branch_id} value={b.branch_id}>{b.branch_name}</option>)}</select></label>}
+ {groups.slice(1).map(group=><details key={group.title} style={{marginTop:14,border:"1px solid #e2e9ed",borderRadius:8,padding:12}}><summary style={{cursor:"pointer",fontWeight:600}}>{group.title}</summary><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12,marginTop:14}}>{group.keys.map(field)}</div></details>)}
+ <p style={{fontSize:12,color:"#657786"}}>تُحفظ الحقول الأصلية الـ78 وفق عناوين ورقة «العمليات». الحقول الإدارية وحقول الإحالة والرد والإغلاق محمية وتُستكمل من مراحل سير العمل المخصصة.</p>
+ <div style={{display:"flex",gap:10,marginTop:14}}><button disabled={busy} className="sign-out-button" type="submit">{busy?"جارٍ الحفظ…":"حفظ العملية"}</button><button disabled={busy} className="sign-out-button" type="button" onClick={()=>setShowForm(false)}>إلغاء</button></div></form>}
+ <div style={{overflowX:"auto",marginTop:18}}><table style={{width:"100%",borderCollapse:"collapse",minWidth:760}}><thead><tr>{["رقم العملية","النوع","الموضوع","رقم المشروع","الفرع","الأولوية","الحالة","تاريخ التسجيل"].map(x=><th key={x} style={cellHead}>{x}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row.operation_id}><td style={cell}>{row.operation_number}</td><td style={cell}>{row.operation_type}</td><td style={cell}>{row.subject}</td><td style={cell}>{row.project_number||"—"}</td><td style={cell}>{row.branch_name||"—"}</td><td style={cell}>{row.priority}</td><td style={cell}>{row.status}</td><td style={cell}>{new Date(row.created_at).toLocaleDateString("ar")}</td></tr>)}{!rows.length&&<tr><td colSpan={8} style={{...cell,textAlign:"center",color:"#657786"}}>{busy?"جارٍ التحميل…":"لا توجد عمليات مسجلة حتى الآن."}</td></tr>}</tbody></table></div></section>
+ </section></main></div>;
 }
-
 const fieldStyle:React.CSSProperties={display:"block",width:"100%",marginTop:6,border:"1px solid #e2e9ed",borderRadius:8,padding:10,font:"inherit",background:"#fff"};
 const cellHead:React.CSSProperties={textAlign:"right",padding:10,borderBottom:"1px solid #e2e9ed",fontSize:12,whiteSpace:"nowrap"};
 const cell:React.CSSProperties={padding:10,borderBottom:"1px solid #eef2f4",fontSize:13,verticalAlign:"top"};
