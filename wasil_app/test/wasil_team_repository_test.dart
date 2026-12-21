@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:wasil_app/wasil_api_intake_repository.dart';
 import 'package:wasil_app/wasil_team_repository.dart';
 
 class _TokenProvider implements TeamAccessTokenProvider {
