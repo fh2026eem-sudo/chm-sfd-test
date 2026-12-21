@@ -18,7 +18,7 @@ void main() {
 
   testWidgets('operation type screen lists all six operation types', (tester) async {
     await pumpHome(tester);
-    await tester.tap(find.text('تقديم عملية جديدة'));
+    await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
     for (final label in ['شكوى', 'بلاغ', 'طلب', 'استفسار', 'مقترح', 'إطراء']) {
       expect(find.text(label), findsWidgets);
@@ -30,6 +30,7 @@ void main() {
     await tester.tap(find.text('بلاغ').first);
     await tester.pumpAndSettle();
     expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('الشخص المشتكى ضده'), 250);
     expect(find.text('الشخص المشتكى ضده'), findsOneWidget);
   });
 
