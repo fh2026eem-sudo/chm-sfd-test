@@ -98,4 +98,21 @@ void main() {
       expect(find.text(role), findsWidgets);
     }
   });
+  test('attachment policy accepts supported files within the size limit', () {
+    expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'evidence.pdf', size: 1024)), isNull);
+    expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'photo.JPG', size: 1024)), isNull);
+  });
+
+  test('attachment policy rejects unsupported, empty and oversized files', () {
+    expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'script.exe', size: 1024)), isNotNull);
+    expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'empty.pdf', size: 0)), isNotNull);
+    expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'large.pdf', size: AttachmentPolicy.maxBytes + 1)), isNotNull);
+  });
+
+  test('attachment policy detects duplicate name and size', () {
+    final existing = [PlatformFile(name: 'evidence.pdf', size: 100)];
+    expect(AttachmentPolicy.isDuplicate(PlatformFile(name: 'evidence.pdf', size: 100), existing), isTrue);
+    expect(AttachmentPolicy.isDuplicate(PlatformFile(name: 'evidence.pdf', size: 101), existing), isFalse);
+  });
+
 }
