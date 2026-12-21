@@ -29,7 +29,10 @@ void main() {
     await tester.tap(find.text('بلاغ').first);
     await tester.pumpAndSettle();
     expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsOneWidget);
-    expect(find.text('الشخص المشتكى ضده'), findsOneWidget);
+    final againstLabel = find.text('الشخص المشتكى ضده');
+    await tester.ensureVisible(againstLabel);
+    await tester.pumpAndSettle();
+    expect(againstLabel, findsOneWidget);
   });
 
   testWidgets('project name is required before continuing to operation details', (tester) async {
@@ -85,7 +88,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).last, const Offset(0, -350));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('اختر الصفة'));
+    final roleField = find.byType(DropdownButtonFormField<String>).last;
+    await tester.ensureVisible(roleField);
+    await tester.pumpAndSettle();
+    await tester.tap(roleField);
     await tester.pumpAndSettle();
     for (final role in ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى']) {
       expect(find.text(role), findsWidgets);
