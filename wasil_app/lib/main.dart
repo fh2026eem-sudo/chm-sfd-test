@@ -629,7 +629,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   ]));
 
 }
-class ReviewScreen extends StatelessWidget {
+class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
     required this.email, required this.against, required this.projectNumber,
@@ -643,44 +643,169 @@ class ReviewScreen extends StatelessWidget {
   final String? governorateId, districtId, subdistrictId, villageId;
   final List<PlatformFile> attachments;
 
+  @override State<ReviewScreen> createState() => _ReviewScreenState();
+}
+
+class _ReviewScreenState extends State<ReviewScreen> {
+  static const _apiUrl = String.fromEnvironment('WASIL_API_BASE_URL');
+  static const _apiToken = String.fromEnvironment('WASIL_API_TOKEN');
+  static const _allowLocalHttp = bool.fromEnvironment('WASIL_ALLOW_INSECURE_LOCALHOST');
+  WasilApiIntakeRepository? _repository;
+  bool sending = false;
+  IntakeReceipt? receipt;
+  String? sendError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_apiUrl.trim().isNotEmpty && _apiToken.trim().isNotEmpty) {
+      try {
+        _repository = WasilApiIntakeRepository(config: WasilApiConfig(
+          baseUri: Uri.parse(_apiUrl),
+          bearerToken: _apiToken,
+          allowInsecureLocalhost: _allowLocalHttp,
+        ));
+      } catch (error) {
+        sendError = 'إعدادات خدمة الإرسال غير صحيحة: $error';
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _repository?.close();
+    super.dispose();
+  }
+
+  IntakeOperationType get _operationType => switch (widget.kind) {
+    OpKind.complaint => IntakeOperationType.complaint,
+    OpKind.report => IntakeOperationType.report,
+    OpKind.request => IntakeOperationType.request,
+    OpKind.inquiry => IntakeOperationType.inquiry,
+    OpKind.suggestion => IntakeOperationType.suggestion,
+    OpKind.compliment => IntakeOperationType.compliment,
+  };
+
+  Future<void> _submit() async {
+    if (_repository == null) {
+      setState(() => sendError = 'الإرسال غير مفعّل. لم يتم ضبط عنوان ورمز خدمة الاختبار المعتمدة.');
+      return;
+    }
+    setState(() { sending = true; sendError = null; });
+    try {
+      final submission = IntakeSubmission(
+        operationType: _operationType,
+        anonymous: widget.anonymous,
+        submitterName: widget.anonymous ? null : widget.name,
+        gender: widget.anonymous ? null : widget.gender,
+        submitterRole: widget.anonymous ? null : widget.role,
+        phone: widget.anonymous ? null : widget.phone,
+        extraPhone: widget.anonymous ? null : widget.extraPhone,
+        email: widget.anonymous ? null : widget.email,
+        personComplainedAgainst: widget.against.isEmpty ? null : widget.against,
+        governorateId: widget.governorateId,
+        districtId: widget.districtId,
+        subdistrictId: widget.subdistrictId,
+        villageId: widget.villageId,
+        projectNumber: widget.projectNumber,
+        projectName: widget.projectName,
+        subject: widget.subject,
+        summary: widget.summary,
+        additionalDetails: widget.additional,
+        attachments: widget.attachments.map(IntakeAttachment.fromPlatformFile).toList(growable: false),
+      );
+      final result = await _repository.submit(submission);
+      if (mounted) setState(() => receipt = result);
+    } catch (error) {
+      if (mounted) setState(() => sendError = error.toString());
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  String get _statusLabel {
+    final value = receipt?.status;
+    if (value == null) return '';
+    return switch (value) {
+      IntakeStatus.received => 'مستلمة',
+      IntakeStatus.underReview => 'قيد المراجعة',
+      IntakeStatus.returnedForCompletion => 'معادة لاستكمال البيانات',
+      IntakeStatus.rejected => 'مرفوضة',
+      IntakeStatus.promoted => 'تم ترحيلها',
+      IntakeStatus.draft => 'مسودة',
+    };
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: _bar('مراجعة العملية'),
     body: ListView(padding: const EdgeInsets.all(20), children: [
       const _StepTitle(step: 5, title: 'راجع بياناتك', subtitle: 'تأكد من صحة المعلومات والمرفقات قبل الإرسال.'),
       const SizedBox(height: 16),
-      _ReviewSection(title: 'نوع العملية', rows: {'النوع': kind.label}),
+      _ReviewSection(title: 'نوع العملية', rows: {'النوع': widget.kind.label}),
       _ReviewSection(title: 'مقدم العملية', rows: {
-        'طريقة التقديم': anonymous ? 'بلاغ دون الإفصاح عن الهوية' : 'ببيانات مقدم العملية',
-        if (!anonymous && name.isNotEmpty) 'الاسم': name,
-        if (!anonymous && gender != null) 'الجنس': gender!,
-        if (!anonymous && role != null) 'الصفة': role!,
-        if (!anonymous && phone.isNotEmpty) 'الهاتف': phone,
-        if (!anonymous && extraPhone.isNotEmpty) 'هاتف إضافي': extraPhone,
-        if (!anonymous && email.isNotEmpty) 'البريد الإلكتروني': email,
-        if (against.isNotEmpty) 'الشخص المشتكى ضده': against,
+        'طريقة التقديم': widget.anonymous ? 'بلاغ دون الإفصاح عن الهوية' : 'ببيانات مقدم العملية',
+        if (!widget.anonymous && widget.name.isNotEmpty) 'الاسم': widget.name,
+        if (!widget.anonymous && widget.gender != null) 'الجنس': widget.gender!,
+        if (!widget.anonymous && widget.role != null) 'الصفة': widget.role!,
+        if (!widget.anonymous && widget.phone.isNotEmpty) 'الهاتف': widget.phone,
+        if (!widget.anonymous && widget.extraPhone.isNotEmpty) 'هاتف إضافي': widget.extraPhone,
+        if (!widget.anonymous && widget.email.isNotEmpty) 'البريد الإلكتروني': widget.email,
+        if (widget.against.isNotEmpty) 'الشخص المشتكى ضده': widget.against,
       }),
       _ReviewSection(title: 'بيانات المشروع', rows: {
-        'اسم المشروع': projectName,
-        if (projectNumber.isNotEmpty) 'رقم المشروع': projectNumber,
-        'الموقع': [governorateId, districtId, subdistrictId, villageId].every((v) => v != null) ? 'تم تحديد الموقع من المرجع المركزي' : 'لم يتم تحديد مرجع جغرافي',
+        'اسم المشروع': widget.projectName,
+        if (widget.projectNumber.isNotEmpty) 'رقم المشروع': widget.projectNumber,
+        'الموقع': [widget.governorateId, widget.districtId, widget.subdistrictId, widget.villageId].every((v) => v != null) ? 'تم تحديد الموقع من المرجع المركزي' : 'لم يتم تحديد مرجع جغرافي',
       }),
       _ReviewSection(title: 'تفاصيل العملية', rows: {
-        'الموضوع': subject,
-        'الملخص': summary,
-        if (additional.isNotEmpty) 'بيانات إضافية': additional,
+        'الموضوع': widget.subject,
+        'الملخص': widget.summary,
+        if (widget.additional.isNotEmpty) 'بيانات إضافية': widget.additional,
       }),
       _ReviewSection(title: 'المرفقات المختارة', rows: {
-        'عدد الملفات': '${attachments.length}',
-        'الأسماء': attachments.map((f) => f.name).join('، '),
+        'عدد الملفات': '${widget.attachments.length}',
+        'الأسماء': widget.attachments.map((f) => f.name).join('، '),
       }),
       const SizedBox(height: 12),
-      const _Panel(child: Text(
-        'هذه مراجعة محلية فقط. لا يمكن إرسال العملية بعد؛ إذ لم تُربط بعد خدمة المواقع ولا خدمة رفع وفحص المرفقات ولا واجهة استقبال CHM-SFD الاختبارية.',
-        style: TextStyle(color: ink, height: 1.7))),
+      if (receipt != null)
+        _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('تم استلام العملية من خدمة الاختبار', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text('رقم الاستلام: ${receipt!.referenceNumber}', style: const TextStyle(color: ink)),
+          Text('الحالة: $_statusLabel', style: const TextStyle(color: ink)),
+          Text('وقت الاستلام: ${receipt!.receivedAt.toLocal()}', style: const TextStyle(color: ink)),
+          const SizedBox(height: 6),
+          const Text('هذا إيصال من بوابة الاختبار فقط، ولا يعني ترحيل العملية إلى السجلات الرسمية في CHM-SFD.', style: TextStyle(color: muted, height: 1.6)),
+        ]))
+      else
+        _Panel(child: Text(
+          _repository == null
+            ? 'الإرسال غير مفعّل حالياً. لن تُرسل بياناتك أو مرفقاتك قبل ضبط خدمة اختبار معتمدة.'
+            : 'سيتم رفع المرفقات إلى خدمة الاختبار أولاً، ثم إرسال العملية للحصول على رقم استلام. لن يتم ترحيلها تلقائياً إلى السجلات الرسمية.',
+          style: const TextStyle(color: ink, height: 1.7))),
+      if (sendError != null) ...[
+        const SizedBox(height: 10),
+        _Panel(child: Text(sendError!, style: const TextStyle(color: Colors.red, height: 1.6))),
+      ],
       const SizedBox(height: 18),
-      FilledButton(onPressed: () => _info(context, 'لم يتم الإرسال. ستُفعّل هذه الخطوة بعد ربط خدمات الاختبار والتحقق من المرفقات.'),
-        style: _button(), child: const Text('الإرسال غير متاح حالياً')),
+      if (receipt == null)
+        FilledButton(
+          onPressed: sending ? null : _submit,
+          style: _button(),
+          child: sending
+            ? const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                SizedBox(width: 10), Text('جارٍ الإرسال...')
+              ])
+            : Text(_repository == null ? 'الإرسال غير متاح حالياً' : 'إرسال إلى خدمة الاختبار'),
+        )
+      else
+        OutlinedButton.icon(
+          onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+          icon: const Icon(Icons.home_outlined),
+          label: const Text('العودة إلى الرئيسية'),
+        ),
     ]),
   );
 }
