@@ -174,63 +174,108 @@ class SubmitterScreen extends StatefulWidget {
   @override State<SubmitterScreen> createState() => _SubmitterScreenState();
 }
 class _SubmitterScreenState extends State<SubmitterScreen> {
-  final name = TextEditingController(), phone = TextEditingController(), extraPhone = TextEditingController(),
-    email = TextEditingController(), against = TextEditingController();
+  final name = TextEditingController(), phone = TextEditingController(),
+    extraPhone = TextEditingController(), email = TextEditingController(),
+    against = TextEditingController();
   String? gender, role;
   bool anonymous = false;
+
   @override
-  void dispose() { name.dispose(); phone.dispose(); extraPhone.dispose(); email.dispose(); against.dispose(); super.dispose(); }
+  void dispose() {
+    name.dispose(); phone.dispose(); extraPhone.dispose();
+    email.dispose(); against.dispose(); super.dispose();
+  }
+
   void next() {
     if (!anonymous && (name.text.trim().isEmpty || role == null || gender == null)) {
-      _info(context, 'يرجى استكمال الاسم والجنس وصفة مقدم العملية.'); return; }
+      _info(context, 'يرجى استكمال الاسم والجنس وصفة مقدم العملية.');
+      return;
+    }
     final phoneDigits = phone.text.replaceAll(RegExp(r'[^0-9]'), '');
     final emailValue = email.text.trim();
     if (!anonymous && phoneDigits.isEmpty && emailValue.isEmpty) {
-      _info(context, 'أدخل رقم الهاتف أو البريد الإلكتروني كوسيلة تواصل.'); return;
+      _info(context, 'أدخل رقم الهاتف أو البريد الإلكتروني كوسيلة تواصل.');
+      return;
     }
-    if (!anonymous && phoneDigits.isNotEmpty && (phoneDigits.length < 7 || phoneDigits.length > 15)) {
-      _info(context, 'تحقق من رقم الهاتف؛ يجب أن يحتوي على 7 إلى 15 رقماً.'); return;
+    if (!anonymous && phoneDigits.isNotEmpty &&
+        (phoneDigits.length < 7 || phoneDigits.length > 15)) {
+      _info(context, 'تحقق من رقم الهاتف؛ يجب أن يحتوي على 7 إلى 15 رقماً.');
+      return;
     }
     if (!anonymous && emailValue.isNotEmpty &&
-        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(emailValue)) {
+      _info(context, 'يرجى إدخال بريد إلكتروني صحيح.');
+      return;
+    }
+    final extraDigits = extraPhone.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (!anonymous && extraDigits.isNotEmpty &&
+        (extraDigits.length < 7 || extraDigits.length > 15)) {
+      _info(context, 'تحقق من رقم الهاتف الإضافي.');
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => LocationProjectScreen(
+      kind: widget.kind, anonymous: anonymous, name: anonymous ? '' : name.text.trim(),
+      gender: anonymous ? null : gender, role: anonymous ? null : role,
+      phone: anonymous ? '' : phone.text.trim(),
+      extraPhone: anonymous ? '' : extraPhone.text.trim(),
+      email: anonymous ? '' : emailValue, against: against.text.trim(),
+    )));
   }
+
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: _bar('بيانات مقدم العملية'), body: ListView(padding: const EdgeInsets.all(20), children: [
-    _StepTitle(step: 2, title: 'بيانات مقدم ' + widget.kind.label, subtitle: 'لا يلزم إنشاء حساب دائم لاستخدام التطبيق.'),
-    if (widget.kind == OpKind.report) ...[
-      const SizedBox(height: 14),
-      _Panel(child: SwitchListTile(contentPadding: EdgeInsets.zero, value: anonymous, activeColor: blue,
-        title: const Text('تقديم البلاغ دون الإفصاح عن الهوية', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
-        subtitle: const Text('هذا الخيار متاح للبلاغات فقط.', style: TextStyle(color: muted)),
-        onChanged: (v) => setState(() => anonymous = v))),
-    ],
-    if (!anonymous) ...[
-      const SizedBox(height: 15), const _Label('الاسم', requiredField: true),
-      TextField(controller: name, decoration: const InputDecoration(hintText: 'أدخل الاسم')),
-      const SizedBox(height: 12), const _Label('الجنس', requiredField: true),
-      DropdownButtonFormField<String>(value: gender, decoration: const InputDecoration(hintText: 'اختر الجنس'),
-        items: const [DropdownMenuItem(value: 'ذكر', child: Text('ذكر')), DropdownMenuItem(value: 'أنثى', child: Text('أنثى'))],
-        onChanged: (v) => setState(() => gender = v)),
-      const SizedBox(height: 12), const _Label('صفة مقدم العملية', requiredField: true),
-      DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(hintText: 'اختر الصفة'),
-        items: const ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-        onChanged: (v) => setState(() => role = v)),
-      const SizedBox(height: 12), const _Label('رقم الهاتف أو البريد الإلكتروني', requiredField: true),
-      TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(hintText: 'رقم الهاتف')),
-      const SizedBox(height: 10),
-      TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(hintText: 'البريد الإلكتروني')),
-      const SizedBox(height: 10), const _Label('هاتف إضافي'),
-      TextField(controller: extraPhone, keyboardType: TextInputType.phone, decoration: const InputDecoration(hintText: 'اختياري')),
-    ] else ...[
-      const SizedBox(height: 14),
-      const _Panel(child: Text('لن نطلب اسمك أو بيانات اتصال تعريفية في هذا المسار. احتفظ برقم الاستلام الذي سيصدر بعد الإرسال لمتابعة البلاغ وفق آلية التحقق المعتمدة.',
-        style: TextStyle(color: ink, height: 1.7))),
-    ],
-    const SizedBox(height: 13), const _Label('الشخص المشتكى ضده'),
-    TextField(controller: against, decoration: const InputDecoration(hintText: 'اختياري')),
-    const SizedBox(height: 20),
-    FilledButton(onPressed: next, style: _button(), child: const Text('متابعة إلى بيانات العملية')),
-  ]));
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _bar('بيانات مقدم العملية'),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      _StepTitle(step: 2, title: 'بيانات مقدم ' + widget.kind.label,
+        subtitle: 'لا يلزم إنشاء حساب دائم لاستخدام التطبيق.'),
+      if (widget.kind == OpKind.report) ...[
+        const SizedBox(height: 14),
+        _Panel(child: SwitchListTile(contentPadding: EdgeInsets.zero,
+          value: anonymous, activeColor: blue,
+          title: const Text('تقديم البلاغ دون الإفصاح عن الهوية',
+            style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+          subtitle: const Text('هذا الخيار متاح للبلاغات فقط.',
+            style: TextStyle(color: muted)),
+          onChanged: (v) => setState(() => anonymous = v))),
+      ],
+      if (!anonymous) ...[
+        const SizedBox(height: 15), const _Label('الاسم', requiredField: true),
+        TextField(controller: name, decoration: const InputDecoration(hintText: 'أدخل الاسم')),
+        const SizedBox(height: 12), const _Label('الجنس', requiredField: true),
+        DropdownButtonFormField<String>(value: gender,
+          decoration: const InputDecoration(hintText: 'اختر الجنس'),
+          items: const [DropdownMenuItem(value: 'ذكر', child: Text('ذكر')),
+            DropdownMenuItem(value: 'أنثى', child: Text('أنثى'))],
+          onChanged: (v) => setState(() => gender = v)),
+        const SizedBox(height: 12), const _Label('صفة مقدم العملية', requiredField: true),
+        DropdownButtonFormField<String>(value: role,
+          decoration: const InputDecoration(hintText: 'اختر الصفة'),
+          items: const ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى']
+            .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (v) => setState(() => role = v)),
+        const SizedBox(height: 12), const _Label('رقم الهاتف أو البريد الإلكتروني', requiredField: true),
+        TextField(controller: phone, keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(hintText: 'رقم الهاتف')),
+        const SizedBox(height: 10),
+        TextField(controller: email, keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(hintText: 'البريد الإلكتروني')),
+        const SizedBox(height: 10), const _Label('هاتف إضافي'),
+        TextField(controller: extraPhone, keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(hintText: 'اختياري')),
+      ] else ...[
+        const SizedBox(height: 14),
+        const _Panel(child: Text(
+          'لن نطلب اسمك أو بيانات اتصال تعريفية في هذا المسار. احتفظ برقم الاستلام بعد الإرسال لمتابعة البلاغ وفق آلية التحقق المعتمدة.',
+          style: TextStyle(color: ink, height: 1.7))),
+      ],
+      const SizedBox(height: 13), const _Label('الشخص المشتكى ضده'),
+      TextField(controller: against, decoration: const InputDecoration(hintText: 'اختياري')),
+      const SizedBox(height: 20),
+      FilledButton(onPressed: next, style: _button(),
+        child: const Text('متابعة إلى بيانات العملية')),
+    ]),
+  );
+}
 
 class LocationProjectScreen extends StatefulWidget {
   const LocationProjectScreen({super.key, required this.kind, required this.anonymous,
