@@ -50,18 +50,92 @@ class WelcomeScreen extends StatelessWidget {
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  void openType(BuildContext context, OpKind kind) {
+    Navigator.push(context, MaterialPageRoute<void>(
+      builder: (_) => SubmitterScreen(kind: kind),
+    ));
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: _bar('واصل'), body: ListView(padding: const EdgeInsets.all(20), children: [
-    const Text('كيف يمكننا مساعدتك؟', style: TextStyle(color: navy, fontSize: 23, fontWeight: FontWeight.bold)),
-    const SizedBox(height: 7), const Text('اختر الخدمة التي تريد تنفيذها.', style: TextStyle(color: muted)),
-    const SizedBox(height: 20),
-    _ActionCard(icon: Icons.add_comment_outlined, title: 'تقديم عملية جديدة', subtitle: 'شكوى أو بلاغ أو طلب أو استفسار أو مقترح أو إطراء',
-      onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const TypeScreen()))),
-    _ActionCard(icon: Icons.track_changes_outlined, title: 'متابعة عملية سابقة', subtitle: 'الاستعلام عن حالة عملية باستخدام رقمها المرجعي',
-      onTap: () => _info(context, 'ستُفعّل المتابعة بعد اعتماد خدمة التحقق والربط.')),
-    _ActionCard(icon: Icons.groups_outlined, title: 'نافذة فريق المشروع', subtitle: 'مخصصة لأعضاء الفرق المخولين من خلال النظام المركزي',
-      onTap: () => _info(context, 'ستُفعّل نافذة الفريق بعد تجهيز إدارة الصلاحيات.')),
-  ]));
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _bar('واصل'),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('كيف يمكننا مساعدتك؟',
+        style: TextStyle(color: navy, fontSize: 23, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 7),
+      const Text('اختر نوع العملية التي ترغب في تقديمها.',
+        style: TextStyle(color: muted)),
+      const SizedBox(height: 18),
+      GridView.count(
+        crossAxisCount: 2,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: 1.13,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        children: OpKind.values.map((kind) => _HomeOperationCard(
+          kind: kind,
+          onTap: () => openType(context, kind),
+        )).toList(),
+      ),
+      const SizedBox(height: 18),
+      _ActionCard(icon: Icons.add_comment_outlined,
+        title: 'تقديم عملية جديدة',
+        subtitle: 'عرض جميع أنواع العمليات',
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute<void>(builder: (_) => const TypeScreen()))),
+      _ActionCard(icon: Icons.track_changes_outlined,
+        title: 'متابعة عملية سابقة',
+        subtitle: 'الاستعلام عن حالة عملية باستخدام رقمها المرجعي',
+        onTap: () => _info(context, 'ستُفعّل المتابعة بعد اعتماد خدمة التحقق والربط.')),
+      _ActionCard(icon: Icons.groups_outlined,
+        title: 'نافذة فريق المشروع',
+        subtitle: 'مخصصة لأعضاء الفرق المخولين من خلال النظام المركزي',
+        onTap: () => _info(context, 'ستُفعّل نافذة الفريق بعد تجهيز إدارة الصلاحيات.')),
+    ]),
+  );
+}
+
+class _HomeOperationCard extends StatelessWidget {
+  const _HomeOperationCard({required this.kind, required this.onTap});
+  final OpKind kind;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    color: Colors.white,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(17),
+      side: const BorderSide(color: Color(0xFFE1E7EF)),
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(17),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 25,
+              backgroundColor: const Color(0xFFEAF5FA),
+              child: Icon(kind.icon, color: blue, size: 25),
+            ),
+            const SizedBox(height: 9),
+            Text(kind.label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 15)),
+            const SizedBox(height: 4),
+            const Text('بدء التقديم',
+              style: TextStyle(color: muted, fontSize: 11)),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 enum OpKind { complaint, report, request, inquiry, suggestion, compliment }
 extension OpKindLabel on OpKind {
