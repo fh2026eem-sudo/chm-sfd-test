@@ -149,6 +149,7 @@ class WasilTeamRepository {
     required this.tokenProvider,
     http.Client? client,
     this.timeout = const Duration(seconds: 20),
+    this.allowInsecureLocalhost = false,
     String Function()? idempotencyKeyFactory,
   })  : _client = client ?? http.Client(),
         _ownsClient = client == null,
@@ -157,7 +158,8 @@ class WasilTeamRepository {
     final isLocalhost = baseUri.host == 'localhost' ||
         baseUri.host == '127.0.0.1' ||
         baseUri.host == '::1';
-    if (baseUri.scheme != 'https' && !isLocalhost) {
+    if (baseUri.scheme != 'https' &&
+        !(allowInsecureLocalhost && baseUri.scheme == 'http' && isLocalhost)) {
       throw ArgumentError('Team API must use HTTPS.');
     }
     if (!baseUri.path.endsWith('/')) {
@@ -170,6 +172,7 @@ class WasilTeamRepository {
   final http.Client _client;
   final bool _ownsClient;
   final Duration timeout;
+  final bool allowInsecureLocalhost;
   final String Function() _idempotencyKeyFactory;
 
   static String _newIdempotencyKey() {
