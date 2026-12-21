@@ -1,4 +1,4 @@
-name: Wasil gateway checks
+name: Wasil isolated gateway tests
 
 on:
   push:
