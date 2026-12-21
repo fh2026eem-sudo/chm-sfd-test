@@ -1,25 +1,51 @@
-# Wasil Flutter app — initial UI foundation
+# تطبيق واصل — Flutter (نسخة تطوير واختبار)
 
-This is a non-production Flutter UI scaffold.
+هذه نسخة أولية غير إنتاجية لتطبيق واصل، باللغة العربية واتجاه RTL، مهيأة مبدئياً لـ Android وiOS.
 
-## Included
-- Arabic RTL application shell.
-- SFD welcome copy and temporary text-based brand mark.
-- Initial home screen with submit and tracking entry points.
-- A basic widget smoke test.
+## الموجود حالياً
 
-## Not yet included
-- Official logo image asset.
-- OTP/email authentication.
-- Reference-data API integration.
-- Submission, attachment, tracking, and project-team workflows.
-- Backend service or deployment configuration.
+- شاشة ترحيب ونموذج تقديم العمليات الستة: شكوى، بلاغ، طلب، استفسار، مقترح، إطراء.
+- شاشات بيانات مقدم العملية والموقع/المشروع والتفاصيل والمراجعة.
+- خيار عدم الإفصاح للبلاغ فقط، مع حذف بيانات الهوية من حمولة البلاغ المجهول.
+- اختيار المرفقات محلياً والتحقق الأولي من الامتداد والحجم ووجود مرفق.
+- عميل API تجريبي منفصل يرفع المرفقات أولاً ثم يرسل العملية بمفتاح منع التكرار ويعرض إيصال الاستلام.
+- عميل مراجع جغرافية ومشاريع يعتمد على API مرجعية، مع تحميل متسلسل للموقع وطلب المشاريع بعد تحديد الموقع.
+- اختبارات وحدات وواجهات وعميل API وعميل المراجع.
 
-Run locally with Flutter:
+## ما لم يكتمل بعد
+
+- لا يوجد API اختبارية منشورة أو endpoint معتمد؛ لذلك لا يمكن اختبار الإرسال الفعلي من جهاز المستخدم حالياً.
+- لا توجد مصادقة مؤسسية أو تحقق فعلي من ملكية الهاتف/البريد.
+- متابعة العمليات غير موصولة بخدمة تتبع آمنة.
+- نافذة فريق المشروع غير مفعلة؛ تنتظر موفر الهوية المؤسسي ومرجع التكليفات والصلاحيات ومطابقة نماذج CHM-SFD V11.2.
+- لم يكتمل اعتماد ربط المشاريع بمواقعها؛ توجد نواقص في حقول الموقع في مرجع المشاريع.
+- لا يوجد فحص أمني حقيقي للمرفقات أو تخزين مؤسسي دائم ومعتمد أو موصل فعلي إلى CHM-SFD/MIS.
+- شعار SFD الظاهر حالياً مؤقت نصي؛ يلزم أصل PNG أو SVG معتمد.
+- لم تنفذ بعد اختبارات قبول على أجهزة Android وiOS فعلية أو مراجعة أمنية مستقلة.
+
+## تشغيل محلي
+
+من مجلد `wasil_app`:
+
 ```bash
 flutter pub get
+flutter analyze
 flutter test
 flutter run
 ```
 
-Use synthetic data only. Do not configure production endpoints.
+عند غياب إعدادات API، تبقى القوائم المرجعية غير مفعلة وزر الإرسال مغلقاً. لا تستخدم بيانات حقيقية.
+
+## إعدادات خدمة الاختبار
+
+يمكن تمرير الإعدادات وقت البناء عبر:
+
+- `WASIL_API_BASE_URL`
+- `WASIL_API_TOKEN`
+- `WASIL_ALLOW_INSECURE_LOCALHOST` (يسمح بـ HTTP لخادم localhost الاختباري فقط عند تفعيله صراحة)
+
+أي رمز مضمن في حزمة الهاتف قابل للاستخراج؛ هذه الإعدادات للاختبار المحلي المعزول فقط وليست طريقة مصادقة صالحة للنشر.
+
+## الحالة
+
+الاختبارات الآلية على فرع `feature/wasil-hybrid-foundation` نجحت في تشغيلات GitHub Actions المشار إليها في `docs/wasil/implementation-status.md`. النجاح لا يعني الجاهزية التشغيلية أو الإنتاجية.
