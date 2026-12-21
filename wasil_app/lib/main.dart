@@ -47,6 +47,7 @@ class WelcomeScreen extends StatelessWidget {
     const SizedBox(height: 10),
     const Text('يتطلب استخدام التطبيق اتصالاً بالإنترنت.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
   ])));
+}
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -707,8 +708,10 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
           _info(context, 'اسم المشروع حقل إلزامي.'); return;
         }
         Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DetailsScreen(
-          kind: widget.kind, anonymous: widget.anonymous, name: widget.name, phone: widget.phone,
-          email: widget.email, against: widget.against, projectNumber: projectNumber.text.trim(),
+          kind: widget.kind, anonymous: widget.anonymous, name: widget.name,
+          gender: widget.gender, role: widget.role, phone: widget.phone,
+          extraPhone: widget.extraPhone, email: widget.email, against: widget.against,
+          projectNumber: projectNumber.text.trim(),
           projectName: projectName.text.trim())));
       }, style: _button(), child: const Text('متابعة إلى تفاصيل العملية')),
       const SizedBox(height: 8),
@@ -729,8 +732,11 @@ class _ReferenceUnavailableField extends StatelessWidget {
 
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
-    required this.phone, required this.email, required this.against, required this.projectNumber, required this.projectName});
-  final OpKind kind; final bool anonymous; final String name, phone, email, against, projectNumber, projectName;
+    required this.gender, required this.role, required this.phone, required this.extraPhone,
+    required this.email, required this.against, required this.projectNumber, required this.projectName});
+  final OpKind kind; final bool anonymous;
+  final String name, phone, extraPhone, email, against, projectNumber, projectName;
+  final String? gender, role;
   @override State<DetailsScreen> createState() => _DetailsScreenState();
 }
 class _DetailsScreenState extends State<DetailsScreen> {
