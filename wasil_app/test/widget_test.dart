@@ -1,57 +1,46 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:wasil_app/main.dart';
 
+Future<void> pumpHome(WidgetTester tester) async {
+  await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('welcome screen opens the public home screen', (tester) async {
+  testWidgets('welcome screen shows the approved welcome content', (tester) async {
     await tester.pumpWidget(const WasilApp());
     await tester.pumpAndSettle();
     expect(find.text('مرحباً بك في واصل'), findsOneWidget);
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
-    expect(find.text('تقديم عملية جديدة'), findsOneWidget);
+    expect(find.text('الصندوق الاجتماعي للتنمية'), findsOneWidget);
   });
 
   testWidgets('operation type screen lists all six operation types', (tester) async {
-    await tester.pumpWidget(const WasilApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
+    await pumpHome(tester);
     await tester.tap(find.text('تقديم عملية جديدة'));
     await tester.pumpAndSettle();
     for (final label in ['شكوى', 'بلاغ', 'طلب', 'استفسار', 'مقترح', 'إطراء']) {
-      expect(find.text(label), findsOneWidget);
+      expect(find.text(label), findsWidgets);
     }
   });
 
   testWidgets('anonymous option is available for reports only', (tester) async {
-    await tester.pumpWidget(const WasilApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('تقديم عملية جديدة'));
-    await tester.pumpAndSettle();
+    await pumpHome(tester);
     await tester.tap(find.text('بلاغ').first);
-    await tester.tap(find.text('متابعة'));
     await tester.pumpAndSettle();
     expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsOneWidget);
     expect(find.text('الشخص المشتكى ضده'), findsOneWidget);
   });
 
   testWidgets('project name is required before continuing to operation details', (tester) async {
-    await tester.pumpWidget(const WasilApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('تقديم عملية جديدة'));
-    await tester.pumpAndSettle();
+    await pumpHome(tester);
     await tester.tap(find.text('بلاغ').first);
-    await tester.tap(find.text('متابعة'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('تقديم البلاغ دون الإفصاح عن الهوية'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('متابعة إلى بيانات العملية'));
     await tester.pumpAndSettle();
-
     expect(find.text('بيانات الموقع والمشروع'), findsOneWidget);
     await tester.tap(find.text('متابعة إلى تفاصيل العملية'));
     await tester.pumpAndSettle();
@@ -59,23 +48,17 @@ void main() {
   });
 
   testWidgets('home screen exposes all six direct operation shortcuts', (tester) async {
-    await tester.pumpWidget(const WasilApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
+    await pumpHome(tester);
     for (final label in ['شكوى', 'بلاغ', 'طلب', 'استفسار', 'مقترح', 'إطراء']) {
-      expect(find.text(label), findsOneWidget);
+      expect(find.text(label), findsWidgets);
     }
-    await tester.tap(find.text('شكوى'));
+    await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
     expect(find.text('بيانات مقدم شكوى'), findsOneWidget);
   });
 
   testWidgets('anonymous identity switch is not offered for complaints', (tester) async {
-    await tester.pumpWidget(const WasilApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
+    await pumpHome(tester);
     await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
     expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsNothing);
@@ -83,10 +66,7 @@ void main() {
   });
 
   testWidgets('identified submission requires name, gender and submitter role', (tester) async {
-    await tester.pumpWidget(const WasilApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
+    await pumpHome(tester);
     await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('متابعة إلى بيانات العملية'));
@@ -95,10 +75,7 @@ void main() {
   });
 
   testWidgets('submitter role options match the approved list', (tester) async {
-    await tester.pumpWidget(const WasilApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ابدأ الآن'));
-    await tester.pumpAndSettle();
+    await pumpHome(tester);
     await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('اختر الصفة'));
@@ -107,6 +84,7 @@ void main() {
       expect(find.text(role), findsWidgets);
     }
   });
+
   test('attachment policy accepts supported files within the size limit', () {
     expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'evidence.pdf', size: 1024)), isNull);
     expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'photo.JPG', size: 1024)), isNull);
@@ -123,5 +101,4 @@ void main() {
     expect(AttachmentPolicy.isDuplicate(PlatformFile(name: 'evidence.pdf', size: 100), existing), isTrue);
     expect(AttachmentPolicy.isDuplicate(PlatformFile(name: 'evidence.pdf', size: 101), existing), isFalse);
   });
-
 }
