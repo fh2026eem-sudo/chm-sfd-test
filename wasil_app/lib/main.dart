@@ -527,6 +527,7 @@ class DetailsScreen extends StatefulWidget {
   final OpKind kind; final bool anonymous;
   final String name, phone, extraPhone, email, against, projectNumber, projectName;
   final String? gender, role;
+  final String? governorateId, districtId, subdistrictId, villageId;
   @override State<DetailsScreen> createState() => _DetailsScreenState();
 }
 class _DetailsScreenState extends State<DetailsScreen> {
@@ -578,8 +579,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
       Text('اسم المشروع: ${widget.projectName}', style: const TextStyle(color: ink)),
       if (widget.projectNumber.isNotEmpty) Text('رقم المشروع: ${widget.projectNumber}', style: const TextStyle(color: ink)),
       const SizedBox(height: 5),
-      const Text('لم يتم اعتماد الموقع الجغرافي بعد؛ يلزم ربط المرجع المركزي قبل الإرسال.',
-        style: TextStyle(color: muted, height: 1.5)),
+      Text(widget.governorateId == null ? 'لم يتم تحديد موقع مرجعي.' : 'تم إرفاق معرفات الموقع المرجعية بالعملية.',
+        style: const TextStyle(color: muted, height: 1.5)),
     ])),
     const SizedBox(height: 13),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -617,7 +618,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
         kind: widget.kind, anonymous: widget.anonymous, name: widget.name,
         gender: widget.gender, role: widget.role, phone: widget.phone,
         extraPhone: widget.extraPhone, email: widget.email, against: widget.against,
-        projectNumber: widget.projectNumber,
+        projectNumber: widget.projectNumber, governorateId: widget.governorateId,
+        districtId: widget.districtId, subdistrictId: widget.subdistrictId, villageId: widget.villageId,
         projectName: widget.projectName, subject: subject.text.trim(), summary: summary.text.trim(),
         additional: additional.text.trim(), attachments: List<PlatformFile>.unmodifiable(attachments))));
     }, style: _button(), child: const Text('مراجعة البيانات قبل الإرسال')),
@@ -638,6 +640,7 @@ class ReviewScreen extends StatelessWidget {
   final bool anonymous;
   final String name, phone, extraPhone, email, against, projectNumber, projectName, subject, summary, additional;
   final String? gender, role;
+  final String? governorateId, districtId, subdistrictId, villageId;
   final List<PlatformFile> attachments;
 
   @override
