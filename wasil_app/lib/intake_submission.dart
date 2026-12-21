@@ -110,8 +110,10 @@ class IntakeReceipt {
     required this.referenceNumber,
     required this.status,
     required this.receivedAt,
+    this.isMock = false,
   });
 
+  final bool isMock;
   final String intakeId;
   final String referenceNumber;
   final IntakeStatus status;
