@@ -51,6 +51,28 @@ test('approval is explicitly test-only and never claims central transfer',async(
  assert.equal(approved.data.status,'approved_for_test_transfer');assert.match(approved.data.notice,/no CHM-SFD transfer occurred/);
 });
 
+test('idempotency replays the same receipt and rejects a changed payload',async()=>{
+ const a=await uploadPdf();assert.equal(a.status,202);
+ const body={operationTypeId:'report',anonymous:true,location:{governorateId:'gov-test-01',districtId:'dist-test-01',subdistrictId:'sub-test-01',villageId:'vil-test-01'},projectName:'مشروع اختبار',subject:'موضوع ثابت',summary:'ملخص ثابت',attachmentIds:[a.data.attachmentId]};
+ const headers={'idempotency-key':'idempotency-replay-key-0001'};
+ const first=await req('POST','/api/v1/intake/operations',{headers,body});
+ const replay=await req('POST','/api/v1/intake/operations',{headers,body});
+ assert.equal(first.status,202);assert.equal(replay.status,202);assert.deepEqual(replay.data,first.data);
+ const conflict=await req('POST','/api/v1/intake/operations',{headers,body:{...body,subject:'موضوع مختلف'}});
+ assert.equal(conflict.status,409);assert.equal(conflict.data.error,'idempotency_key_payload_conflict');
+});
+test('audit trail records initial receipt before subsequent review action',async()=>{
+ const created=await createReport('audit-received-key-0001');assert.equal(created.status,202);
+ const before=await req('GET','/api/v1/review/audit');
+ const received=before.data.items.find(x=>x.intakeId===created.data.intakeId&&x.action==='received');
+ assert.ok(received);assert.equal(received.status,'received');assert.equal(received.previousStatus,null);
+ const rejected=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'reject',reason:'معلومات غير مكتملة'}});
+ assert.equal(rejected.status,200);
+ const after=await req('GET','/api/v1/review/audit');
+ const events=after.data.items.filter(x=>x.intakeId===created.data.intakeId);
+ assert.deepEqual(events.map(x=>x.action),['received','reject']);
+ assert.equal(events[1].previousStatus,'received');assert.equal(events[1].status,'rejected');
+});
 test('intake and review state survive a test gateway restart',async()=>{
  const created=await createReport('restart-persistence-key-0001');assert.equal(created.status,202);
  const before=await req('GET','/api/v1/review/operations?status=received');assert.ok(before.data.items.some(x=>x.intakeId===created.data.intakeId));
