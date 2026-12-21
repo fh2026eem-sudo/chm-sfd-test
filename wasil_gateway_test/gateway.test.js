@@ -1,6 +1,6 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),{spawn}=require('node:child_process'),http=require('node:http');
-let child,base;
+const test=require('node:test'),assert=require('node:assert/strict'),{spawn}=require('node:child_process'),http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+let child,base,storeDir,storeFile,port;
 function req(method,path,{body,auth='Bearer wasil-test-token',headers={}}={}){return new Promise((resolve,reject)=>{const data=body===undefined?null:Buffer.from(JSON.stringify(body));const r=http.request(base+path,{method,headers:{authorization:auth,...(data?{'content-type':'application/json','content-length':data.length}:{}),...headers}},s=>{let b='';s.setEncoding('utf8');s.on('data',c=>b+=c);s.on('end',()=>resolve({status:s.statusCode,data:b?JSON.parse(b):null}));});r.on('error',reject);if(data)r.write(data);r.end();});}
 
 function uploadPdf(name='test.pdf'){return new Promise((resolve,reject)=>{const boundary='----wasil-test-boundary';const body=Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="'+name+'"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4 synthetic test\r\n--'+boundary+'--\r\n');const r=http.request(base+'/api/v1/attachments',{method:'POST',headers:{authorization:'Bearer wasil-test-token','content-type':'multipart/form-data; boundary='+boundary,'content-length':body.length}},res=>{let b='';res.setEncoding('utf8');res.on('data',c=>b+=c);res.on('end',()=>resolve({status:res.statusCode,data:JSON.parse(b)}));});r.on('error',reject);r.write(body);r.end();});}
@@ -35,4 +35,12 @@ test('approval is explicitly test-only and never claims central transfer',async(
  const created=await createReport('review-approve-key-0001');assert.equal(created.status,202);
  const approved=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'approve_test_transfer'}});
  assert.equal(approved.data.status,'approved_for_test_transfer');assert.match(approved.data.notice,/no CHM-SFD transfer occurred/);
+});
+
+test('intake and review state survive a test gateway restart',async()=>{
+ const created=await createReport('restart-persistence-key-0001');assert.equal(created.status,202);
+ const before=await req('GET','/api/v1/review/operations?status=received');assert.ok(before.data.items.some(x=>x.intakeId===created.data.intakeId));
+ child.kill();await new Promise(r=>child.once('exit',r));await startGateway();
+ const after=await req('GET','/api/v1/review/operations?status=received');assert.ok(after.data.items.some(x=>x.intakeId===created.data.intakeId));
+ const attachment=JSON.parse(fs.readFileSync(storeFile,'utf8')).attachments;assert.ok(attachment.length>0);
 });
