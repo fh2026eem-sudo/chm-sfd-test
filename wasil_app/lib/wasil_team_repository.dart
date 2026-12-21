@@ -249,7 +249,7 @@ class WasilTeamRepository {
     }
     final request = http.Request(method, baseUri.resolve(path))
       ..headers.addAll({
-        'authorization': 'Bearer \${token.trim()}',
+        'authorization': 'Bearer ${token.trim()}',
         'accept': 'application/json',
       });
     if (body != null) {
