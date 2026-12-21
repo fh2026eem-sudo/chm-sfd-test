@@ -360,6 +360,22 @@ class _ReferenceUnavailableField extends StatelessWidget {
   );
 }
 
+class AttachmentPolicy {
+  static const maxBytes = 10 * 1024 * 1024;
+  static const allowedExtensions = {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'};
+
+  static String? rejectionReason(PlatformFile file) {
+    final extension = (file.extension ?? '').toLowerCase();
+    if (!allowedExtensions.contains(extension)) return 'صيغة الملف غير مسموحة';
+    if (file.size <= 0) return 'الملف فارغ';
+    if (file.size > maxBytes) return 'حجم الملف يتجاوز 10 ميجابايت';
+    return null;
+  }
+
+  static bool isDuplicate(PlatformFile candidate, Iterable<PlatformFile> existing) =>
+      existing.any((item) => item.name == candidate.name && item.size == candidate.size);
+}
+
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
@@ -380,16 +396,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(allowMultiple: true, withData: false);
       if (result != null && mounted) {
-        final allowed = {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'};
         final rejected = <String>[];
         setState(() {
           for (final file in result.files) {
-            final extension = (file.extension ?? '').toLowerCase();
-            if (!allowed.contains(extension) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
+            if (AttachmentPolicy.rejectionReason(file) != null) {
               rejected.add(file.name);
               continue;
             }
-            if (!attachments.any((item) => item.name == file.name && item.size == file.size)) {
+            if (!AttachmentPolicy.isDuplicate(file, attachments)) {
               attachments.add(file);
             }
           }
