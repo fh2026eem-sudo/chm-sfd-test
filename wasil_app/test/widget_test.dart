@@ -131,6 +131,8 @@ void main() {
       attachments: [PlatformFile(name: 'evidence.pdf', size: 128)],
     )));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -1000));
+    await tester.pumpAndSettle();
 
     final sendButtonFinder = find.ancestor(
       of: find.text('الإرسال غير متاح حالياً'),
