@@ -29,7 +29,6 @@ void main() {
     await tester.tap(find.text('بلاغ').first);
     await tester.pumpAndSettle();
     expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('الشخص المشتكى ضده'), 250);
     expect(find.text('الشخص المشتكى ضده'), findsOneWidget);
   });
 
@@ -37,11 +36,13 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('بلاغ').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('تقديم البلاغ دون الإفصاح عن الهوية'));
+    await tester.tap(find.byType(SwitchListTile).first);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('متابعة إلى بيانات العملية'));
     await tester.tap(find.text('متابعة إلى بيانات العملية'));
     await tester.pumpAndSettle();
     expect(find.text('بيانات الموقع والمشروع'), findsOneWidget);
+    await tester.ensureVisible(find.text('متابعة إلى تفاصيل العملية'));
     await tester.tap(find.text('متابعة إلى تفاصيل العملية'));
     await tester.pumpAndSettle();
     expect(find.text('اسم المشروع حقل إلزامي.'), findsOneWidget);
@@ -69,6 +70,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('متابعة إلى بيانات العملية'));
     await tester.tap(find.text('متابعة إلى بيانات العملية'));
     await tester.pumpAndSettle();
     expect(find.text('يرجى استكمال الاسم والجنس وصفة مقدم العملية.'), findsOneWidget);
@@ -78,6 +80,7 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('اختر الصفة'));
     await tester.tap(find.text('اختر الصفة'));
     await tester.pumpAndSettle();
     for (final role in ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى']) {
