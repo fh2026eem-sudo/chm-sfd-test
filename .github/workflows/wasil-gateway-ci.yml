@@ -1,0 +1,30 @@
+name: Wasil gateway checks
+
+on:
+  push:
+    branches: [feature/wasil-hybrid-foundation]
+    paths:
+      - 'wasil_gateway_test/**'
+      - '.github/workflows/wasil-gateway-ci.yml'
+  pull_request:
+    branches: [feature/wasil-hybrid-foundation]
+    paths:
+      - 'wasil_gateway_test/**'
+      - '.github/workflows/wasil-gateway-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  gateway-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wasil_gateway_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run gateway tests
+        run: node --test gateway.test.js
