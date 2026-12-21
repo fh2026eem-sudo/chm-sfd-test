@@ -791,7 +791,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       const SizedBox(height: 18),
       if (receipt == null)
         FilledButton(
-          onPressed: sending ? null : _submit,
+          onPressed: (sending || _repository == null) ? null : _submit,
           style: _button(),
           child: sending
             ? const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
