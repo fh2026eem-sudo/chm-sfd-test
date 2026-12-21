@@ -40,21 +40,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('تقديم عملية جديدة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('شكوى').first);
+    await tester.tap(find.text('بلاغ').first);
     await tester.tap(find.text('متابعة'));
     await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextField).at(0), 'مقدم تجريبي');
-    await tester.tap(find.text('ذكر'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('ذكر').last);
-    await tester.tap(find.text('صفة مقدم العملية').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('مستفيد').last);
-    await tester.enterText(find.byType(TextField).at(1), '777123456');
+    await tester.tap(find.text('تقديم البلاغ دون الإفصاح عن الهوية'));
     await tester.tap(find.text('متابعة إلى بيانات العملية'));
     await tester.pumpAndSettle();
 
+    expect(find.text('بيانات الموقع والمشروع'), findsOneWidget);
+    await tester.tap(find.text('متابعة إلى تفاصيل العملية'));
+    await tester.pumpAndSettle();
     expect(find.text('اسم المشروع حقل إلزامي.'), findsOneWidget);
   });
 }
