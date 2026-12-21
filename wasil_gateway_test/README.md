@@ -4,10 +4,12 @@ Node.js built-in HTTP server for synthetic contract tests. The gateway does not 
 
 ## Run
 - Node.js 20+
-- `node server.js`
-- Optional: `PORT=8787 WASIL_TEST_TOKEN=your-local-token WASIL_TEST_DATA_FILE=./data/test-store.json node server.js`
+- Set `WASIL_TEST_TOKEN` to a random secret of at least 32 characters; the server refuses to start without it.
+- `WASIL_TEST_HOST` defaults to `127.0.0.1`; the server is local-only unless an operator explicitly overrides the bind host for an isolated test network.
+- Example (POSIX shell): `WASIL_TEST_TOKEN="$(node -e \"console.log(require('node:crypto').randomBytes(32).toString('hex'))\")" node server.js`
+- Optional: `PORT=8787 WASIL_TEST_HOST=127.0.0.1 WASIL_TEST_TOKEN=your-32-character-random-secret WASIL_TEST_DATA_FILE=./data/test-store.json node server.js`
 - Health: `GET /health`
-- API token (local default only): `Authorization: Bearer wasil-test-token`
+- API token: `Authorization: Bearer $WASIL_TEST_TOKEN`
 
 ## Checks
 Run `node --test gateway.test.js`.
@@ -24,7 +26,8 @@ Run `node --test gateway.test.js`.
 ## Persistence and limitations
 - Local JSON persistence stores synthetic operation records, attachment metadata, idempotency keys, and audit events; set `WASIL_TEST_DATA_FILE` to choose its location.
 - File bytes are not persisted by this gateway. Attachment acceptance is only a contract-test placeholder, not content inspection or malware scanning.
-- The bearer token is a local test token, not institutional authentication.
+- The bearer token must be supplied through the environment and must be at least 32 characters; there is no built-in default token. It is a local test credential, not institutional authentication.
+- The server binds to loopback by default. Do not override `WASIL_TEST_HOST` to expose it publicly.
 - The local JSON file is not a multi-user production database.
 - No TLS, rate limiting, staff identity, notifications, CHM-SFD adapter, MIS connector, or project-team intake is implemented.
 - Never expose publicly or use real personal data. Not production-ready.
