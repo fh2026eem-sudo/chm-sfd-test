@@ -336,10 +336,11 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
   }
 
   Future<void> _loadGovernorates() async {
-    if (_repository == null) return;
+    final repository = _repository;
+    if (repository == null) return;
     setState(() { loading = true; referenceError = null; });
     try {
-      final values = await _repository.governorates();
+      final values = await repository.governorates();
       if (!mounted) return;
       setState(() => governorates = values);
     } catch (_) {
@@ -687,7 +688,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
   };
 
   Future<void> _submit() async {
-    if (_repository == null) {
+    final repository = _repository;
+    if (repository == null) {
       setState(() => sendError = 'الإرسال غير مفعّل. لم يتم ضبط عنوان ورمز خدمة الاختبار المعتمدة.');
       return;
     }
@@ -714,7 +716,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         additionalDetails: widget.additional,
         attachments: widget.attachments.map(IntakeAttachment.fromPlatformFile).toList(growable: false),
       );
-      final result = await _repository.submit(submission);
+      final result = await repository.submit(submission);
       if (mounted) setState(() => receipt = result);
     } catch (error) {
       if (mounted) setState(() => sendError = error.toString());
