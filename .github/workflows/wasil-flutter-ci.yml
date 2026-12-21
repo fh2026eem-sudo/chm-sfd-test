@@ -1,0 +1,34 @@
+name: Wasil Flutter checks
+
+on:
+  push:
+    branches: [feature/wasil-hybrid-foundation]
+    paths:
+      - 'wasil_app/**'
+      - '.github/workflows/wasil-flutter-ci.yml'
+  pull_request:
+    branches: [feature/wasil-hybrid-foundation]
+    paths:
+      - 'wasil_app/**'
+      - '.github/workflows/wasil-flutter-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wasil_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Widget tests
+        run: flutter test
