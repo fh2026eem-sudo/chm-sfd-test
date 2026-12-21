@@ -20,7 +20,7 @@ Run \`node --test gateway.test.js\`.
   test-accepted attachment and idempotency checks.
 
 ## Limitations
-- In-memory only; no durable queue, database, or durable audit log. The reviewer console is a test UI, not an institutional identity/access system.
+- Local JSON file persistence for synthetic test records, attachments metadata, idempotency keys and audit events; configure `WASIL_TEST_DATA_FILE` to choose the file location. This is not a production database, files themselves are not stored, and the reviewer console is not an institutional identity/access system.
 - Test bearer token is not real authentication.
 - Synthetic references are not approved geographic/project data.
 - Attachment status is marked accepted_test_only for contract testing only; no malware scanner or content inspection is connected. This is not a security verification.
