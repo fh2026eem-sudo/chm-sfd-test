@@ -170,17 +170,17 @@ components:
         mediaType: { type: string }
     PublicOperation:
       type: object
-      required: [operationTypeId, anonymous, complainantRoleId, location, projectName, subject, summary, attachmentIds]
+      required: [operationTypeId, anonymous, location, projectName, subject, summary, attachmentIds]
       properties:
         operationTypeId: { type: string }
         anonymous: { type: boolean }
-        submitterName: { type: [string, 'null'] }
-        genderId: { type: [string, 'null'] }
-        phone: { type: [string, 'null'] }
-        secondaryPhone: { type: [string, 'null'] }
-        email: { type: [string, 'null'], format: email }
-        complainantRoleId: { type: string }
-        complainedAgainst: { type: [string, 'null'] }
+        submitterName: { type: [string, 'null'], description: Required only when anonymous is false; must be omitted for anonymous reports. }
+        genderId: { type: [string, 'null'], description: Required only when anonymous is false; must be omitted for anonymous reports. }
+        phone: { type: [string, 'null'], description: Optional contact channel for identified submissions; omit for anonymous reports. }
+        secondaryPhone: { type: [string, 'null'], description: Optional; omit for anonymous reports. }
+        email: { type: [string, 'null'], format: email, description: Optional contact channel for identified submissions; omit for anonymous reports. }
+        complainantRoleId: { type: [string, 'null'], description: Required only when anonymous is false. Omit for anonymous reports. }
+        complainedAgainst: { type: [string, 'null'], description: Optional; must not identify the reporter. }
         location:
           type: object
           required: [governorateId, districtId, subdistrictId, villageId]
@@ -206,3 +206,8 @@ components:
         receiptNumber: { type: string }
         status: { type: string, const: received }
         receivedAt: { type: string, format: date-time }
+
+    # Conditional privacy rule: when anonymous=true, omit submitterName,
+    # genderId, phone, secondaryPhone, email and complainantRoleId entirely.
+    # When anonymous=false, submitterName, genderId and complainantRoleId are
+    # required; at least one of phone or email must be supplied.
