@@ -2,7 +2,10 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 const PORT=Number(process.env.PORT||8787),TOKEN=process.env.WASIL_TEST_TOKEN||'wasil-test-token',MAX=10*1024*1024;
-const operations=new Map(),keys=new Map(),attachments=new Map(),audit=[];
+const STORE=process.env.WASIL_TEST_DATA_FILE||path.join(__dirname,'data','test-store.json');
+function loadStore(){try{const x=JSON.parse(fs.readFileSync(STORE,'utf8'));return {operations:new Map(x.operations||[]),keys:new Map(x.keys||[]),attachments:new Map(x.attachments||[]),audit:Array.isArray(x.audit)?x.audit:[]};}catch(e){if(e.code==='ENOENT')return {operations:new Map(),keys:new Map(),attachments:new Map(),audit:[]};throw e;}}
+const state=loadStore(),operations=state.operations,keys=state.keys,attachments=state.attachments,audit=state.audit;
+function persist(){fs.mkdirSync(path.dirname(STORE),{recursive:true});const tmp=STORE+'.tmp';fs.writeFileSync(tmp,JSON.stringify({operations:[...operations],keys:[...keys],attachments:[...attachments],audit}),{mode:0o600});fs.renameSync(tmp,STORE);}
 const types=[['complaint','شكوى'],['report','بلاغ'],['request','طلب'],['inquiry','استفسار'],['suggestion','مقترح'],['compliment','إطراء']].map(([id,name])=>({id,name}));
 const gov=[{id:'gov-test-01',name:'محافظة اختبارية'}],dist=[{id:'dist-test-01',governorateId:'gov-test-01',name:'مديرية اختبارية'}],sub=[{id:'sub-test-01',districtId:'dist-test-01',name:'عزلة اختبارية'}],vil=[{id:'vil-test-01',subdistrictId:'sub-test-01',name:'قرية اختبارية'}];
 const projects=[{id:'prj-test-01',projectNumber:'TEST-001',name:'مشروع اصطناعي للاختبار',status:'active',districtId:'dist-test-01',subdistrictId:'sub-test-01',villageId:'vil-test-01'}];
@@ -24,7 +27,7 @@ function validate(p){
 const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost');
  if(req.method==='GET'&&u.pathname==='/reviewer') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'reviewer.html')));}
- if(req.method==='GET'&&u.pathname==='/health')return send(res,200,{service:'wasil-test-gateway',environment:'isolated-test',storage:'memory-only',syntheticData:true,productionConnected:false});
+ if(req.method==='GET'&&u.pathname==='/health')return send(res,200,{service:'wasil-test-gateway',environment:'isolated-test',storage:'local-test-file',syntheticData:true,productionConnected:false});
  if(req.headers.authorization!=='Bearer '+TOKEN)return send(res,401,{error:'unauthorized'});
  if(req.method==='GET'&&u.pathname==='/api/v1/references/operation-types')return send(res,200,types);
  if(req.method==='GET'&&u.pathname==='/api/v1/locations/governorates')return send(res,200,gov);
@@ -38,7 +41,7 @@ const server=http.createServer(async(req,res)=>{try{
   if(!boundary)return send(res,400,{error:'multipart_boundary_required'});const part=raw.split('--'+boundary).find(x=>/name="file"/i.test(x));if(!part)return send(res,400,{error:'file_field_required'});
   const at=part.indexOf('\r\n\r\n');if(at<0)return send(res,400,{error:'invalid_multipart'});const h=part.slice(0,at),fileName=h.match(/filename="([^"]+)"/i)?.[1]||'upload.bin',mediaType=h.match(/content-type:\s*([^\r\n]+)/i)?.[1]?.trim().toLowerCase()||'application/octet-stream',payload=part.slice(at+4).replace(/\r\n$/,''),bytes=Buffer.byteLength(payload,'latin1'),ext=fileName.toLowerCase().split('.').pop();
   const allowedTypes={pdf:['application/pdf'],png:['image/png'],jpg:['image/jpeg'],jpeg:['image/jpeg'],doc:['application/msword'],docx:['application/vnd.openxmlformats-officedocument.wordprocessingml.document']};if(!allowedTypes[ext]||!allowedTypes[ext].includes(mediaType))return send(res,415,{error:'unsupported_file_type'});if(bytes>MAX)return send(res,413,{error:'file_too_large'});
-  const id='att_'+crypto.randomUUID();attachments.set(id,{status:'accepted_test_only',fileName,mediaType,bytes});return send(res,202,{attachmentId:id,status:'accepted_test_only',fileName,mediaType,notice:'test-only acceptance; no malware scanner or content inspection is connected'});
+  const id='att_'+crypto.randomUUID();attachments.set(id,{status:'accepted_test_only',fileName,mediaType,bytes});persist();return send(res,202,{attachmentId:id,status:'accepted_test_only',fileName,mediaType,notice:'test-only acceptance; no malware scanner or content inspection is connected'});
  }
  if(req.method==='GET'&&u.pathname==='/api/v1/review/operations'){
   const status=u.searchParams.get('status');
@@ -56,7 +59,7 @@ const server=http.createServer(async(req,res)=>{try{
   const previousStatus=item.status,now=new Date().toISOString(),next=transitions[action];
   item.status=next;item.reviewReason=reason||null;item.reviewedAt=now;
   const event={intakeId:item.intakeId,action,previousStatus,status:next,reason:reason||null,at:now};
-  audit.push(event);return send(res,200,{intakeId:item.intakeId,status:next,reviewedAt:now,notice:action==='approve_test_transfer'?'approved in isolated test only; no CHM-SFD transfer occurred':'test review action recorded'});
+  audit.push(event);persist();return send(res,200,{intakeId:item.intakeId,status:next,reviewedAt:now,notice:action==='approve_test_transfer'?'approved in isolated test only; no CHM-SFD transfer occurred':'test review action recorded'});
  }
  if(req.method==='GET'&&u.pathname==='/api/v1/review/audit')return send(res,200,{items:audit,environment:'isolated-test'});
  if(req.method==='POST'&&u.pathname==='/api/v1/intake/operations'){
@@ -64,7 +67,7 @@ const server=http.createServer(async(req,res)=>{try{
   const p=await json(req),fingerprint=crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex');
   if(keys.has(key)){const old=keys.get(key);return old.fingerprint===fingerprint?send(res,202,old.receipt):send(res,409,{error:'idempotency_key_payload_conflict'});}
   const error=validate(p);if(error)return send(res,422,{error});const now=new Date().toISOString(),intakeId='int_'+crypto.randomUUID(),receipt={intakeId,receiptNumber:'WST-'+crypto.randomBytes(5).toString('hex').toUpperCase(),status:'received',receivedAt:now};
-  operations.set(intakeId,{...p,intakeId,status:'received',createdAt:now});keys.set(key,{fingerprint,receipt});return send(res,202,receipt);
+  operations.set(intakeId,{...p,intakeId,status:'received',createdAt:now});keys.set(key,{fingerprint,receipt});persist();return send(res,202,receipt);
  }
  return send(res,404,{error:'not_found'});
 }catch(e){return send(res,e.message==='body_too_large'?413:400,{error:e.message||'bad_request'});}});
