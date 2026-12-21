@@ -279,10 +279,12 @@ class _SubmitterScreenState extends State<SubmitterScreen> {
 
 class LocationProjectScreen extends StatefulWidget {
   const LocationProjectScreen({super.key, required this.kind, required this.anonymous,
-    required this.name, required this.phone, required this.email, required this.against});
+    required this.name, required this.gender, required this.role, required this.phone,
+    required this.extraPhone, required this.email, required this.against});
   final OpKind kind;
   final bool anonymous;
-  final String name, phone, email, against;
+  final String name, phone, extraPhone, email, against;
+  final String? gender, role;
   @override State<LocationProjectScreen> createState() => _LocationProjectScreenState();
 }
 
@@ -334,8 +336,10 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
           _info(context, 'اسم المشروع حقل إلزامي.'); return;
         }
         Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DetailsScreen(
-          kind: widget.kind, anonymous: widget.anonymous, name: widget.name, phone: widget.phone,
-          email: widget.email, against: widget.against, projectNumber: projectNumber.text.trim(),
+          kind: widget.kind, anonymous: widget.anonymous, name: widget.name,
+          gender: widget.gender, role: widget.role, phone: widget.phone,
+          extraPhone: widget.extraPhone, email: widget.email, against: widget.against,
+          projectNumber: projectNumber.text.trim(),
           projectName: projectName.text.trim())));
       }, style: _button(), child: const Text('متابعة إلى تفاصيل العملية')),
       const SizedBox(height: 8),
@@ -356,8 +360,11 @@ class _ReferenceUnavailableField extends StatelessWidget {
 
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
-    required this.phone, required this.email, required this.against, required this.projectNumber, required this.projectName});
-  final OpKind kind; final bool anonymous; final String name, phone, email, against, projectNumber, projectName;
+    required this.gender, required this.role, required this.phone, required this.extraPhone,
+    required this.email, required this.against, required this.projectNumber, required this.projectName});
+  final OpKind kind; final bool anonymous;
+  final String name, phone, extraPhone, email, against, projectNumber, projectName;
+  final String? gender, role;
   @override State<DetailsScreen> createState() => _DetailsScreenState();
 }
 class _DetailsScreenState extends State<DetailsScreen> {
@@ -437,8 +444,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
       if (subject.text.trim().isEmpty || summary.text.trim().isEmpty) { _info(context, 'يرجى إدخال الموضوع وملخص العملية.'); return; }
       if (attachments.isEmpty) { _info(context, 'إرفاق ملف واحد على الأقل إلزامي.'); return; }
       Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ReviewScreen(
-        kind: widget.kind, anonymous: widget.anonymous, name: widget.name, phone: widget.phone,
-        email: widget.email, against: widget.against, projectNumber: widget.projectNumber,
+        kind: widget.kind, anonymous: widget.anonymous, name: widget.name,
+        gender: widget.gender, role: widget.role, phone: widget.phone,
+        extraPhone: widget.extraPhone, email: widget.email, against: widget.against,
+        projectNumber: widget.projectNumber,
         projectName: widget.projectName, subject: subject.text.trim(), summary: summary.text.trim(),
         additional: additional.text.trim(), attachments: List<PlatformFile>.unmodifiable(attachments))));
     }, style: _button(), child: const Text('مراجعة البيانات قبل الإرسال')),
@@ -449,12 +458,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
 class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key, required this.kind, required this.anonymous, required this.name,
-    required this.phone, required this.email, required this.against, required this.projectNumber,
+    required this.gender, required this.role, required this.phone, required this.extraPhone,
+    required this.email, required this.against, required this.projectNumber,
     required this.projectName, required this.subject, required this.summary, required this.additional,
     required this.attachments});
   final OpKind kind;
   final bool anonymous;
-  final String name, phone, email, against, projectNumber, projectName, subject, summary, additional;
+  final String name, phone, extraPhone, email, against, projectNumber, projectName, subject, summary, additional;
+  final String? gender, role;
   final List<PlatformFile> attachments;
 
   @override
@@ -467,7 +478,10 @@ class ReviewScreen extends StatelessWidget {
       _ReviewSection(title: 'مقدم العملية', rows: {
         'طريقة التقديم': anonymous ? 'بلاغ دون الإفصاح عن الهوية' : 'ببيانات مقدم العملية',
         if (!anonymous && name.isNotEmpty) 'الاسم': name,
+        if (!anonymous && gender != null) 'الجنس': gender!,
+        if (!anonymous && role != null) 'الصفة': role!,
         if (!anonymous && phone.isNotEmpty) 'الهاتف': phone,
+        if (!anonymous && extraPhone.isNotEmpty) 'هاتف إضافي': extraPhone,
         if (!anonymous && email.isNotEmpty) 'البريد الإلكتروني': email,
         if (against.isNotEmpty) 'الشخص المشتكى ضده': against,
       }),
