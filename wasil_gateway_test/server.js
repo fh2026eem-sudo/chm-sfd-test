@@ -1,7 +1,7 @@
 // Isolated, in-memory Wasil test gateway. Synthetic data only; never use in production.
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto');
-const PORT=Number(process.env.PORT||8787),TOKEN=process.env.WASIL_TEST_TOKEN||'wasil-test-token',MAX=5*1024*1024;
+const PORT=Number(process.env.PORT||8787),TOKEN=process.env.WASIL_TEST_TOKEN||'wasil-test-token',MAX=10*1024*1024;
 const operations=new Map(),keys=new Map(),attachments=new Map();
 const types=[['complaint','شكوى'],['report','بلاغ'],['request','طلب'],['inquiry','استفسار'],['suggestion','مقترح'],['compliment','إطراء']].map(([id,name])=>({id,name}));
 const gov=[{id:'gov-test-01',name:'محافظة اختبارية'}],dist=[{id:'dist-test-01',governorateId:'gov-test-01',name:'مديرية اختبارية'}],sub=[{id:'sub-test-01',districtId:'dist-test-01',name:'عزلة اختبارية'}],vil=[{id:'vil-test-01',subdistrictId:'sub-test-01',name:'قرية اختبارية'}];
@@ -18,7 +18,7 @@ function validate(p){
  if(!location(p.location))return 'invalid_or_inconsistent_location';
  if(!String(p.projectName||'').trim())return 'project_name_required';
  if(!String(p.subject||'').trim()||!String(p.summary||'').trim())return 'subject_and_summary_required';
- if(!Array.isArray(p.attachmentIds)||!p.attachmentIds.length||!p.attachmentIds.every(id=>attachments.get(id)?.status==='verified'))return 'verified_attachment_required';
+ if(!Array.isArray(p.attachmentIds)||!p.attachmentIds.length||!p.attachmentIds.every(id=>attachments.get(id)?.status==='accepted_test_only'))return 'verified_attachment_required';
  return null;
 }
 const server=http.createServer(async(req,res)=>{try{
@@ -36,8 +36,8 @@ const server=http.createServer(async(req,res)=>{try{
   const raw=Buffer.concat(chunks).toString('latin1'),boundary=(req.headers['content-type']||'').match(/boundary=(?:"([^"]+)"|([^;]+))/)?.slice(1).find(Boolean);
   if(!boundary)return send(res,400,{error:'multipart_boundary_required'});const part=raw.split('--'+boundary).find(x=>/name="file"/i.test(x));if(!part)return send(res,400,{error:'file_field_required'});
   const at=part.indexOf('\r\n\r\n');if(at<0)return send(res,400,{error:'invalid_multipart'});const h=part.slice(0,at),fileName=h.match(/filename="([^"]+)"/i)?.[1]||'upload.bin',mediaType=h.match(/content-type:\s*([^\r\n]+)/i)?.[1]?.trim().toLowerCase()||'application/octet-stream',payload=part.slice(at+4).replace(/\r\n$/,''),bytes=Buffer.byteLength(payload,'latin1'),ext=fileName.toLowerCase().split('.').pop();
-  if(!['pdf','png','jpg','jpeg'].includes(ext)||!['application/pdf','image/png','image/jpeg'].includes(mediaType))return send(res,415,{error:'unsupported_file_type'});if(bytes>MAX)return send(res,413,{error:'file_too_large'});
-  const id='att_'+crypto.randomUUID();attachments.set(id,{status:'verified',fileName,mediaType,bytes});return send(res,202,{attachmentId:id,status:'verified',fileName,mediaType,notice:'test-only; no malware scanner is connected'});
+  const allowedTypes={pdf:['application/pdf'],png:['image/png'],jpg:['image/jpeg'],jpeg:['image/jpeg'],doc:['application/msword'],docx:['application/vnd.openxmlformats-officedocument.wordprocessingml.document']};if(!allowedTypes[ext]||!allowedTypes[ext].includes(mediaType))return send(res,415,{error:'unsupported_file_type'});if(bytes>MAX)return send(res,413,{error:'file_too_large'});
+  const id='att_'+crypto.randomUUID();attachments.set(id,{status:'accepted_test_only',fileName,mediaType,bytes});return send(res,202,{attachmentId:id,status:'accepted_test_only',fileName,mediaType,notice:'test-only acceptance; no malware scanner or content inspection is connected'});
  }
  if(req.method==='POST'&&u.pathname==='/api/v1/intake/operations'){
   const key=req.headers['idempotency-key'];if(!key||key.length<16||key.length>128)return send(res,400,{error:'valid_idempotency_key_required'});
