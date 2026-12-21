@@ -132,7 +132,12 @@ void main() {
     )));
     await tester.pumpAndSettle();
 
-    final sendButton = tester.widget<FilledButton>(find.byType(FilledButton).last);
+    final sendButtonFinder = find.ancestor(
+      of: find.text('الإرسال غير متاح حالياً'),
+      matching: find.byType(FilledButton),
+    );
+    expect(sendButtonFinder, findsOneWidget);
+    final sendButton = tester.widget<FilledButton>(sendButtonFinder);
     expect(sendButton.onPressed, isNull);
   });
 
