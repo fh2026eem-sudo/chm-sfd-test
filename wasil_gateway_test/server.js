@@ -1,6 +1,6 @@
 // Isolated, in-memory Wasil test gateway. Synthetic data only; never use in production.
 'use strict';
-const http=require('node:http'),crypto=require('node:crypto');
+const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
 const PORT=Number(process.env.PORT||8787),TOKEN=process.env.WASIL_TEST_TOKEN||'wasil-test-token',MAX=10*1024*1024;
 const operations=new Map(),keys=new Map(),attachments=new Map(),audit=[];
 const types=[['complaint','شكوى'],['report','بلاغ'],['request','طلب'],['inquiry','استفسار'],['suggestion','مقترح'],['compliment','إطراء']].map(([id,name])=>({id,name}));
@@ -23,6 +23,7 @@ function validate(p){
 }
 const server=http.createServer(async(req,res)=>{try{
  const u=new URL(req.url,'http://localhost');
+ if(req.method==='GET'&&u.pathname==='/reviewer') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(fs.readFileSync(path.join(__dirname,'reviewer.html')));}
  if(req.method==='GET'&&u.pathname==='/health')return send(res,200,{service:'wasil-test-gateway',environment:'isolated-test',storage:'memory-only',syntheticData:true,productionConnected:false});
  if(req.headers.authorization!=='Bearer '+TOKEN)return send(res,401,{error:'unauthorized'});
  if(req.method==='GET'&&u.pathname==='/api/v1/references/operation-types')return send(res,200,types);
