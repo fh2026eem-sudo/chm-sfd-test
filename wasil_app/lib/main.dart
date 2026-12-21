@@ -168,8 +168,8 @@ class _TypeScreenState extends State<TypeScreen> {
       MaterialPageRoute<void>(builder: (_) => SubmitterScreen(kind: selected!))),
       style: _button(), child: const Text('متابعة')),
   ]));
-}
 
+}
 class SubmitterScreen extends StatefulWidget {
   const SubmitterScreen({super.key, required this.kind});
   final OpKind kind;
@@ -467,8 +467,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
     const Text('هذه شاشة تصميم واختبار؛ لا يتم حفظ أو إرسال بيانات فعلية.', textAlign: TextAlign.center,
       style: TextStyle(color: muted, fontSize: 12)),
   ]));
-}
 
+}
 class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
@@ -608,4 +608,3 @@ class _Choice extends StatelessWidget {
         Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? blue : muted),
       ])));
 }
-).hasMatch(emailValue)) {
