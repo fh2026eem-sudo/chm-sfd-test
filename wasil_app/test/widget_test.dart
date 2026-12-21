@@ -111,4 +111,30 @@ void main() {
     expect(AttachmentPolicy.isDuplicate(PlatformFile(name: 'evidence.pdf', size: 100), existing), isTrue);
     expect(AttachmentPolicy.isDuplicate(PlatformFile(name: 'evidence.pdf', size: 101), existing), isFalse);
   });
+
+  testWidgets('review screen keeps real submission disabled without test API configuration', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: ReviewScreen(
+      kind: OpKind.report,
+      anonymous: true,
+      name: '',
+      gender: null,
+      role: null,
+      phone: '',
+      extraPhone: '',
+      email: '',
+      against: '',
+      projectNumber: '',
+      projectName: 'مشروع اختبار',
+      subject: 'موضوع اختبار',
+      summary: 'ملخص اختبار',
+      additional: '',
+      attachments: [PlatformFile(name: 'evidence.pdf', size: 128)],
+    )));
+    await tester.pumpAndSettle();
+
+    expect(find.text('الإرسال غير مفعّل حالياً. لن تُرسل بياناتك أو مرفقاتك قبل ضبط خدمة اختبار معتمدة.'), findsOneWidget);
+    final sendButton = tester.widget<FilledButton>(find.byType(FilledButton).last);
+    expect(sendButton.onPressed, isNull);
+  });
+
 }
