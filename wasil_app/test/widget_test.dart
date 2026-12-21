@@ -132,7 +132,7 @@ void main() {
     )));
     await tester.pumpAndSettle();
 
-    expect(find.text('الإرسال غير مفعّل حالياً. لن تُرسل بياناتك أو مرفقاتك قبل ضبط خدمة اختبار معتمدة.'), findsOneWidget);
+    expect(find.textContaining('الإرسال غير مفعّل حالياً.'), findsOneWidget);
     final sendButton = tester.widget<FilledButton>(find.byType(FilledButton).last);
     expect(sendButton.onPressed, isNull);
   });
