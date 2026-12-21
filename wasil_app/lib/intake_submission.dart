@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 
 enum IntakeOperationType { complaint, report, request, inquiry, suggestion, compliment }
@@ -10,12 +12,15 @@ class IntakeAttachment {
     required this.sizeBytes,
     required this.extension,
     required this.localPath,
+    this.bytes,
   });
 
   final String name;
   final int sizeBytes;
   final String extension;
   final String? localPath;
+  /// In-memory file contents; available on web and when file_picker loads bytes.
+  final Uint8List? bytes;
 
   factory IntakeAttachment.fromPlatformFile(PlatformFile file) {
     return IntakeAttachment(
@@ -23,6 +28,7 @@ class IntakeAttachment {
       sizeBytes: file.size,
       extension: (file.extension ?? '').toLowerCase(),
       localPath: file.path,
+      bytes: file.bytes,
     );
   }
 }
