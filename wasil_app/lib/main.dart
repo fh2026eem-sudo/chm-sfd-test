@@ -339,7 +339,7 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
     if (_repository == null) return;
     setState(() { loading = true; referenceError = null; });
     try {
-      final values = await _repository!.governorates();
+      final values = await _repository.governorates();
       if (!mounted) return;
       setState(() => governorates = values);
     } catch (_) {
@@ -586,7 +586,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('تحميل المرفقات', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
       const SizedBox(height: 7),
-      const Text('إرفاق ملف واحد على الأقل إلزامي. الصيغ المسموحة: PDF وJPG وJPEG وPNG وDOC وDOCX. الحد الأقصى 10 ميجابايت لكل ملف. الاختيار محلي فقط ولا يرفعها إلى الخادم بعد.',
+      const Text('إرفاق ملف واحد على الأقل إلزامي. الصيغ المسموحة: PDF وJPG وJPEG وPNG وDOC وDOCX. الحد الأقصى 10 ميجابايت لكل ملف. يتم الاحتفاظ بالملفات على الجهاز حتى الإرسال إلى خدمة الاختبار المعتمدة.',
         style: TextStyle(color: muted, height: 1.6)),
       const SizedBox(height: 12),
       OutlinedButton.icon(
@@ -624,7 +624,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
         additional: additional.text.trim(), attachments: List<PlatformFile>.unmodifiable(attachments))));
     }, style: _button(), child: const Text('مراجعة البيانات قبل الإرسال')),
     const SizedBox(height: 8),
-    const Text('هذه شاشة تصميم واختبار؛ لا يتم حفظ أو إرسال بيانات فعلية.', textAlign: TextAlign.center,
+    const Text('لن تُرسل البيانات إلا عند تهيئة خدمة الاختبار المعتمدة.', textAlign: TextAlign.center,
       style: TextStyle(color: muted, fontSize: 12)),
   ]));
 
