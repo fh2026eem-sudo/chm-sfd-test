@@ -40,6 +40,8 @@ Base path المقترح: `/api/v1`
 يرفع ملفاً إلى منطقة حجر/فحص مؤقتة. الاستجابة:
 - attachmentId
 - status: uploaded | scanning | rejected
+
+في بوابة الاختبار المحلية الحالية فقط، قد تعاد الحالة `accepted_test_only` للدلالة على قبول اصطناعي للملف دون فحص محتوى أو برمجيات ضارة. هذه الحالة ليست حالة تشغيلية ولا تعادل `uploaded` بعد الفحص الأمني.
 - fileName
 - mediaType
 
@@ -50,6 +52,7 @@ Base path المقترح: `/api/v1`
 ### POST /intake/operations
 
 الحقول المقترحة:
+- location: كائن يحتوي `governorateId`, `districtId`, `subdistrictId`, `villageId` ويجب التحقق من ترابط التسلسل الجغرافي على الخادم.
 - operationTypeId: required
 - anonymous: boolean; true مسموح فقط عندما يكون operationTypeId من نوع «بلاغ»
 - submitterName: required عند anonymous=false
