@@ -378,13 +378,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
     try {
       final result = await FilePicker.platform.pickFiles(allowMultiple: true, withData: false);
       if (result != null && mounted) {
+        final allowed = {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'};
+        final rejected = <String>[];
         setState(() {
           for (final file in result.files) {
+            final extension = (file.extension ?? '').toLowerCase();
+            if (!allowed.contains(extension) || file.size <= 0 || file.size > 10 * 1024 * 1024) {
+              rejected.add(file.name);
+              continue;
+            }
             if (!attachments.any((item) => item.name == file.name && item.size == file.size)) {
               attachments.add(file);
             }
           }
         });
+        if (rejected.isNotEmpty && mounted) {
+          _info(context, 'تم تجاهل عدد من الملفات. الصيغ المسموحة PDF وJPG وJPEG وPNG وDOC وDOCX، والحد الأقصى 10 ميجابايت للملف.');
+        }
       }
     } catch (_) {
       if (mounted) _info(context, 'تعذر فتح منتقي الملفات. حاول مرة أخرى.');
@@ -415,7 +425,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('تحميل المرفقات', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
       const SizedBox(height: 7),
-      const Text('إرفاق ملف واحد على الأقل إلزامي. اختر الملفات من جهازك؛ الاختيار محلي فقط ولا يرفعها إلى الخادم بعد.',
+      const Text('إرفاق ملف واحد على الأقل إلزامي. الصيغ المسموحة: PDF وJPG وJPEG وPNG وDOC وDOCX. الحد الأقصى 10 ميجابايت لكل ملف. الاختيار محلي فقط ولا يرفعها إلى الخادم بعد.',
         style: TextStyle(color: muted, height: 1.6)),
       const SizedBox(height: 12),
       OutlinedButton.icon(
