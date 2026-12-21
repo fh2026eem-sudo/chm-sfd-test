@@ -522,7 +522,8 @@ class AttachmentPolicy {
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
-    required this.email, required this.against, required this.projectNumber, required this.projectName,\n    this.governorateId, this.districtId, this.subdistrictId, this.villageId});
+    required this.email, required this.against, required this.projectNumber, required this.projectName,
+    this.governorateId, this.districtId, this.subdistrictId, this.villageId});
   final OpKind kind; final bool anonymous;
   final String name, phone, extraPhone, email, against, projectNumber, projectName;
   final String? gender, role;
@@ -630,7 +631,8 @@ class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
     required this.email, required this.against, required this.projectNumber,
-    required this.projectName, required this.subject, required this.summary, required this.additional,\n    this.governorateId, this.districtId, this.subdistrictId, this.villageId,
+    required this.projectName, required this.subject, required this.summary, required this.additional,
+    this.governorateId, this.districtId, this.subdistrictId, this.villageId,
     required this.attachments});
   final OpKind kind;
   final bool anonymous;
