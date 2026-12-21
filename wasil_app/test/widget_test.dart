@@ -5,6 +5,7 @@ import 'package:wasil_app/main.dart';
 void main() {
   testWidgets('welcome screen opens the public home screen', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     expect(find.text('مرحباً بك في واصل'), findsOneWidget);
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
@@ -13,6 +14,7 @@ void main() {
 
   testWidgets('operation type screen lists all six operation types', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('تقديم عملية جديدة'));
@@ -24,6 +26,7 @@ void main() {
 
   testWidgets('anonymous option is available for reports only', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('تقديم عملية جديدة'));
@@ -37,6 +40,7 @@ void main() {
 
   testWidgets('project name is required before continuing to operation details', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('تقديم عملية جديدة'));
@@ -56,6 +60,7 @@ void main() {
 
   testWidgets('home screen exposes all six direct operation shortcuts', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
     for (final label in ['شكوى', 'بلاغ', 'طلب', 'استفسار', 'مقترح', 'إطراء']) {
@@ -68,6 +73,7 @@ void main() {
 
   testWidgets('anonymous identity switch is not offered for complaints', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('شكوى').first);
@@ -78,6 +84,7 @@ void main() {
 
   testWidgets('identified submission requires name, gender and submitter role', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('شكوى').first);
@@ -89,6 +96,7 @@ void main() {
 
   testWidgets('submitter role options match the approved list', (tester) async {
     await tester.pumpWidget(const WasilApp());
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ابدأ الآن'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('شكوى').first);
