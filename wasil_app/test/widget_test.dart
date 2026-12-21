@@ -53,4 +53,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('اسم المشروع حقل إلزامي.'), findsOneWidget);
   });
+
+  testWidgets('home screen exposes all six direct operation shortcuts', (tester) async {
+    await tester.pumpWidget(const WasilApp());
+    await tester.tap(find.text('ابدأ الآن'));
+    await tester.pumpAndSettle();
+    for (final label in ['شكوى', 'بلاغ', 'طلب', 'استفسار', 'مقترح', 'إطراء']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    await tester.tap(find.text('شكوى'));
+    await tester.pumpAndSettle();
+    expect(find.text('بيانات مقدم شكوى'), findsOneWidget);
+  });
 }
