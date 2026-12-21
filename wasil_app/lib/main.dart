@@ -232,13 +232,13 @@ class _SubmitterScreenState extends State<SubmitterScreen> {
         subtitle: 'لا يلزم إنشاء حساب دائم لاستخدام التطبيق.'),
       if (widget.kind == OpKind.report) ...[
         const SizedBox(height: 14),
-        _Panel(child: SwitchListTile(contentPadding: EdgeInsets.zero,
+        _Panel(child: Material(color: Colors.white, child: SwitchListTile(contentPadding: EdgeInsets.zero,
           value: anonymous, activeThumbColor: blue,
           title: const Text('تقديم البلاغ دون الإفصاح عن الهوية',
             style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
           subtitle: const Text('هذا الخيار متاح للبلاغات فقط.',
             style: TextStyle(color: muted)),
-          onChanged: (v) => setState(() => anonymous = v))),
+          onChanged: (v) => setState(() => anonymous = v)))),
       ],
       if (!anonymous) ...[
         const SizedBox(height: 15), const _Label('الاسم', requiredField: true),
