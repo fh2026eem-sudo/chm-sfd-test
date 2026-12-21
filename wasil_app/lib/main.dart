@@ -609,16 +609,17 @@ class _ActionCard extends StatelessWidget {
 class _Choice extends StatelessWidget {
   const _Choice({required this.selected, required this.icon, required this.title, required this.subtitle, required this.onTap});
   final bool selected; final IconData icon; final String title, subtitle; final VoidCallback onTap;
-  @override Widget build(BuildContext context) => InkWell(borderRadius: BorderRadius.circular(15), onTap: onTap,
-    child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
-      color: selected ? const Color(0xFFEAF5FA) : Colors.white, borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: selected ? blue : const Color(0xFFE1E7EF), width: selected ? 1.5 : 1)),
-      child: Row(children: [
+  @override Widget build(BuildContext context) => Material(color: Colors.transparent, borderRadius: BorderRadius.circular(15),
+    child: InkWell(borderRadius: BorderRadius.circular(15), onTap: onTap,
+      child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
+        color: selected ? const Color(0xFFEAF5FA) : Colors.white, borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: selected ? blue : const Color(0xFFE1E7EF), width: selected ? 1.5 : 1)),
+        child: Row(children: [
         CircleAvatar(backgroundColor: Colors.white, child: Icon(icon, color: blue)),
         const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(color: navy, fontWeight: FontWeight.bold)),
           const SizedBox(height: 3), Text(subtitle, style: const TextStyle(color: muted, fontSize: 12)),
         ])),
         Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? blue : muted),
-      ])));
+      ]))));
 }
