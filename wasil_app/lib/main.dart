@@ -1,313 +1,262 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const WasilApp());
-}
+void main() => runApp(const WasilApp());
+const navy = Color(0xFF10234F), blue = Color(0xFF1687B8), ink = Color(0xFF273449), muted = Color(0xFF68758A);
 
 class WasilApp extends StatelessWidget {
   const WasilApp({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    const navy = Color(0xFF10234F);
-    const blue = Color(0xFF1687B8);
-
-    return MaterialApp(
-      title: 'واصل',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: blue,
-          primary: navy,
-          secondary: blue,
-          surface: const Color(0xFFF7F9FC),
-        ),
-        fontFamily: 'Arial',
-        scaffoldBackgroundColor: const Color(0xFFF7F9FC),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFD8E0EA)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFD8E0EA)),
-          ),
-        ),
-      ),
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
-      ),
-      home: const WelcomeScreen(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'واصل', debugShowCheckedModeBanner: false,
+    theme: ThemeData(useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor: blue, primary: navy),
+      scaffoldBackgroundColor: const Color(0xFFF7F9FC), fontFamily: 'Arial',
+      inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Color(0xFFD8E0EA))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: const BorderSide(color: Color(0xFFD8E0EA))))),
+    builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child ?? const SizedBox.shrink()),
+    home: const WelcomeScreen());
 }
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
-
-  static const welcomeText =
-      'يرحب الصندوق الاجتماعي للتنمية باستقبال الشكاوى والبلاغات والملاحظات والمقترحات المقدمة من قبل المستفيدين من المشاريع والأنشطة والخدمات التي يقدمها الصندوق، ولضمان سرعة متابعة الشكوى واتخاذ الإجراءات المناسبة بشأنها، يُرجى عند تقديمها الالتزام بما يلي:';
-
+  static const welcome = 'يرحب الصندوق الاجتماعي للتنمية باستقبال الشكاوى والبلاغات والملاحظات والمقترحات المقدمة من قبل المستفيدين من المشاريع والأنشطة والخدمات التي يقدمها الصندوق، ولضمان سرعة متابعة الشكوى واتخاذ الإجراءات المناسبة بشأنها، يُرجى عند تقديمها الالتزام بما يلي:';
   @override
-  Widget build(BuildContext context) {
-    const navy = Color(0xFF10234F);
-    const blue = Color(0xFF1687B8);
+  Widget build(BuildContext context) => Scaffold(body: SafeArea(child: ListView(padding: const EdgeInsets.all(22), children: [
+    const SizedBox(height: 8),
+    Center(child: Column(children: [
+      Container(width: 104, height: 104, decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(18)),
+        alignment: Alignment.center, child: const Text('SFD', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 2))),
+      const SizedBox(height: 10),
+      const Text('الصندوق الاجتماعي للتنمية', style: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800)),
+      const Text('Social Fund for Development', style: TextStyle(color: muted, fontSize: 12)),
+    ])),
+    const SizedBox(height: 26),
+    const Text('مرحباً بك في واصل', textAlign: TextAlign.center, style: TextStyle(color: navy, fontSize: 25, fontWeight: FontWeight.w800)),
+    const SizedBox(height: 14),
+    _Panel(child: Text(welcome, textAlign: TextAlign.justify, style: const TextStyle(color: ink, fontSize: 14, height: 1.8))),
+    const SizedBox(height: 12),
+    const _Hint('كتابة اسم مقدم الشكوى ورقم الهاتف وصفته.'),
+    const _Hint('ذكر اسم المشروع كاملاً وتحديد المديرية والعزلة والقرية/الحي.'),
+    const _Hint('كتابة المعلومات بوضوح ودقة وتحديد.'),
+    const _Hint('تصوير المستند بوضوح وإرفاقه مع الشكوى أو البلاغ.'),
+    const _Hint('سيتم التعامل مع الشكاوى والبلاغات بمنتهى السرية والشفافية.'),
+    const SizedBox(height: 20),
+    FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const HomeScreen())),
+      style: _button(), child: const Text('ابدأ الآن')),
+    const SizedBox(height: 10),
+    const Text('يتطلب استخدام التطبيق اتصالاً بالإنترنت.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
+  ])));
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
-          children: [
-            const SizedBox(height: 10),
-            Center(
-              child: Column(
-                children: [
-                  Container(
-                    width: 88,
-                    height: 88,
-                    decoration: BoxDecoration(
-                      color: navy,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'SFD',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 27,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'الصندوق الاجتماعي للتنمية',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: navy,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Social Fund for Development',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF526078), fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-            const Text(
-              'مرحباً بك في واصل',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: navy,
-                fontSize: 25,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(17),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE1E7EF)),
-              ),
-              child: const Text(
-                welcomeText,
-                textAlign: TextAlign.justify,
-                style: TextStyle(
-                  color: Color(0xFF273449),
-                  fontSize: 14,
-                  height: 1.8,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            const _GuidanceItem(
-              text: 'كتابة اسم مقدم الشكوى ورقم الهاتف وصفته.',
-            ),
-            const _GuidanceItem(
-              text: 'ذكر اسم المشروع كاملاً وتحديد المديرية والعزلة والقرية/الحي.',
-            ),
-            const _GuidanceItem(
-              text: 'كتابة المعلومات بوضوح ودقة وتحديد.',
-            ),
-            const _GuidanceItem(
-              text: 'تصوير المستند بوضوح وإرفاقه مع الشكوى أو البلاغ.',
-            ),
-            const _GuidanceItem(
-              text: 'سيتم التعامل مع الشكاوى والبلاغات بمنتهى السرية والشفافية.',
-            ),
-            const SizedBox(height: 22),
-            FilledButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const StartScreen(),
-                ),
-              ),
-              style: FilledButton.styleFrom(
-                backgroundColor: blue,
-                minimumSize: const Size.fromHeight(54),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-              ),
-              child: const Text(
-                'ابدأ الآن',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'يتطلب استخدام التطبيق اتصالاً بالإنترنت.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF68758A), fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: _bar('واصل'), body: ListView(padding: const EdgeInsets.all(20), children: [
+    const Text('كيف يمكننا مساعدتك؟', style: TextStyle(color: navy, fontSize: 23, fontWeight: FontWeight.bold)),
+    const SizedBox(height: 7), const Text('اختر الخدمة التي تريد تنفيذها.', style: TextStyle(color: muted)),
+    const SizedBox(height: 20),
+    _ActionCard(icon: Icons.add_comment_outlined, title: 'تقديم عملية جديدة', subtitle: 'شكوى أو بلاغ أو طلب أو استفسار أو مقترح أو إطراء',
+      onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const TypeScreen()))),
+    _ActionCard(icon: Icons.track_changes_outlined, title: 'متابعة عملية سابقة', subtitle: 'الاستعلام عن حالة عملية باستخدام رقمها المرجعي',
+      onTap: () => _info(context, 'ستُفعّل المتابعة بعد اعتماد خدمة التحقق والربط.')),
+    _ActionCard(icon: Icons.groups_outlined, title: 'نافذة فريق المشروع', subtitle: 'مخصصة لأعضاء الفرق المخولين من خلال النظام المركزي',
+      onTap: () => _info(context, 'ستُفعّل نافذة الفريق بعد تجهيز إدارة الصلاحيات.')),
+  ]));
+
+enum OpKind { complaint, report, request, inquiry, suggestion, compliment }
+extension OpKindLabel on OpKind {
+  String get label => switch (this) {
+    OpKind.complaint => 'شكوى', OpKind.report => 'بلاغ', OpKind.request => 'طلب',
+    OpKind.inquiry => 'استفسار', OpKind.suggestion => 'مقترح', OpKind.compliment => 'إطراء'};
+  IconData get icon => switch (this) {
+    OpKind.complaint => Icons.report_problem_outlined, OpKind.report => Icons.campaign_outlined,
+    OpKind.request => Icons.assignment_outlined, OpKind.inquiry => Icons.help_outline,
+    OpKind.suggestion => Icons.lightbulb_outline, OpKind.compliment => Icons.thumb_up_alt_outlined};
 }
 
-class _GuidanceItem extends StatelessWidget {
-  const _GuidanceItem({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 5),
-            child: Icon(Icons.check_circle, color: Color(0xFF1687B8), size: 17),
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                color: Color(0xFF273449),
-                fontSize: 13,
-                height: 1.6,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+class TypeScreen extends StatefulWidget {
+  const TypeScreen({super.key});
+  @override State<TypeScreen> createState() => _TypeScreenState();
 }
-
-class StartScreen extends StatelessWidget {
-  const StartScreen({super.key});
-
+class _TypeScreenState extends State<TypeScreen> {
+  OpKind? selected;
   @override
-  Widget build(BuildContext context) {
-    const navy = Color(0xFF10234F);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('واصل'),
-        backgroundColor: Colors.white,
-        foregroundColor: navy,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'كيف يمكننا مساعدتك؟',
-              style: TextStyle(
-                color: navy,
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'اختر الخدمة التي تريد تنفيذها.',
-              style: TextStyle(color: Color(0xFF68758A)),
-            ),
-            const SizedBox(height: 22),
-            _ActionCard(
-              icon: Icons.add_comment_outlined,
-              title: 'تقديم عملية جديدة',
-              subtitle: 'شكوى أو بلاغ أو طلب أو استفسار أو مقترح أو إطراء',
-              onTap: () => _showNotReady(context),
-            ),
-            const SizedBox(height: 12),
-            _ActionCard(
-              icon: Icons.track_changes_outlined,
-              title: 'متابعة عملية سابقة',
-              subtitle: 'الاستعلام عن حالة عملية باستخدام رقمها المرجعي',
-              onTap: () => _showNotReady(context),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(appBar: _bar('نوع العملية'), body: ListView(padding: const EdgeInsets.all(20), children: [
+    const _StepTitle(step: 1, title: 'اختر نوع العملية', subtitle: 'حدد نوع الطلب الذي ترغب في إرساله إلى الصندوق.'),
+    const SizedBox(height: 16),
+    ...OpKind.values.map((kind) => Padding(padding: const EdgeInsets.only(bottom: 10),
+      child: _Choice(selected: selected == kind, icon: kind.icon, title: kind.label,
+        subtitle: kind == OpKind.report ? 'يمكن تقديم البلاغ دون الإفصاح عن الهوية.' : 'يتطلب تقديم بيانات مقدم العملية.',
+        onTap: () => setState(() => selected = kind)))),
+    const SizedBox(height: 10),
+    FilledButton(onPressed: selected == null ? null : () => Navigator.push(context,
+      MaterialPageRoute<void>(builder: (_) => SubmitterScreen(kind: selected!))),
+      style: _button(), child: const Text('متابعة')),
+  ]));
 
-  void _showNotReady(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('هذه الوظيفة ضمن مراحل التطوير التالية.'),
-      ),
-    );
-  }
+class SubmitterScreen extends StatefulWidget {
+  const SubmitterScreen({super.key, required this.kind});
+  final OpKind kind;
+  @override State<SubmitterScreen> createState() => _SubmitterScreenState();
 }
+class _SubmitterScreenState extends State<SubmitterScreen> {
+  final name = TextEditingController(), phone = TextEditingController(), extraPhone = TextEditingController(),
+    email = TextEditingController(), against = TextEditingController();
+  String? gender, role;
+  bool anonymous = false;
+  @override
+  void dispose() { name.dispose(); phone.dispose(); extraPhone.dispose(); email.dispose(); against.dispose(); super.dispose(); }
+  void next() {
+    if (!anonymous && (name.text.trim().isEmpty || role == null || gender == null)) {
+      _info(context, 'يرجى استكمال الاسم والجنس وصفة مقدم العملية.'); return; }
+    if (!anonymous && phone.text.trim().isEmpty && email.text.trim().isEmpty) {
+      _info(context, 'أدخل رقم الهاتف أو البريد الإلكتروني كوسيلة تواصل.'); return; }
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DetailsScreen(
+      kind: widget.kind, anonymous: anonymous, name: name.text.trim(), phone: phone.text.trim(),
+      email: email.text.trim(), against: against.text.trim())));
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: _bar('بيانات مقدم العملية'), body: ListView(padding: const EdgeInsets.all(20), children: [
+    _StepTitle(step: 2, title: 'بيانات مقدم ' + widget.kind.label, subtitle: 'لا يلزم إنشاء حساب دائم لاستخدام التطبيق.'),
+    if (widget.kind == OpKind.report) ...[
+      const SizedBox(height: 14),
+      _Panel(child: SwitchListTile(contentPadding: EdgeInsets.zero, value: anonymous, activeColor: blue,
+        title: const Text('تقديم البلاغ دون الإفصاح عن الهوية', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
+        subtitle: const Text('هذا الخيار متاح للبلاغات فقط.', style: TextStyle(color: muted)),
+        onChanged: (v) => setState(() => anonymous = v))),
+    ],
+    if (!anonymous) ...[
+      const SizedBox(height: 15), const _Label('الاسم', requiredField: true),
+      TextField(controller: name, decoration: const InputDecoration(hintText: 'أدخل الاسم')),
+      const SizedBox(height: 12), const _Label('الجنس', requiredField: true),
+      DropdownButtonFormField<String>(value: gender, decoration: const InputDecoration(hintText: 'اختر الجنس'),
+        items: const [DropdownMenuItem(value: 'ذكر', child: Text('ذكر')), DropdownMenuItem(value: 'أنثى', child: Text('أنثى'))],
+        onChanged: (v) => setState(() => gender = v)),
+      const SizedBox(height: 12), const _Label('صفة مقدم العملية', requiredField: true),
+      DropdownButtonFormField<String>(value: role, decoration: const InputDecoration(hintText: 'اختر الصفة'),
+        items: const ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+        onChanged: (v) => setState(() => role = v)),
+      const SizedBox(height: 12), const _Label('رقم الهاتف أو البريد الإلكتروني', requiredField: true),
+      TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(hintText: 'رقم الهاتف')),
+      const SizedBox(height: 10),
+      TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(hintText: 'البريد الإلكتروني')),
+      const SizedBox(height: 10), const _Label('هاتف إضافي'),
+      TextField(controller: extraPhone, keyboardType: TextInputType.phone, decoration: const InputDecoration(hintText: 'اختياري')),
+    ] else ...[
+      const SizedBox(height: 14),
+      const _Panel(child: Text('لن نطلب اسمك أو بيانات اتصال تعريفية في هذا المسار. احتفظ برقم الاستلام الذي سيصدر بعد الإرسال لمتابعة البلاغ وفق آلية التحقق المعتمدة.',
+        style: TextStyle(color: ink, height: 1.7))),
+    ],
+    const SizedBox(height: 13), const _Label('الشخص المشتكى ضده'),
+    TextField(controller: against, decoration: const InputDecoration(hintText: 'اختياري')),
+    const SizedBox(height: 20),
+    FilledButton(onPressed: next, style: _button(), child: const Text('متابعة إلى بيانات العملية')),
+  ]));
 
+class DetailsScreen extends StatefulWidget {
+  const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
+    required this.phone, required this.email, required this.against});
+  final OpKind kind; final bool anonymous; final String name, phone, email, against;
+  @override State<DetailsScreen> createState() => _DetailsScreenState();
+}
+class _DetailsScreenState extends State<DetailsScreen> {
+  final subject = TextEditingController(), summary = TextEditingController(), additional = TextEditingController();
+  @override void dispose() { subject.dispose(); summary.dispose(); additional.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(appBar: _bar('بيانات العملية'), body: ListView(padding: const EdgeInsets.all(20), children: [
+    _StepTitle(step: 3, title: 'موضوع ' + widget.kind.label, subtitle: 'اكتب عنواناً واضحاً وملخصاً يشرح العملية.'),
+    const SizedBox(height: 16), const _Label('الموضوع', requiredField: true),
+    TextField(controller: subject, decoration: const InputDecoration(hintText: 'اكتب موضوع العملية')),
+    const SizedBox(height: 13), const _Label('ملخص العملية/الشكوى', requiredField: true),
+    TextField(controller: summary, minLines: 4, maxLines: 7, decoration: const InputDecoration(hintText: 'اشرح تفاصيل العملية باختصار ووضوح')),
+    const SizedBox(height: 13), const _Label('بيانات إضافية'),
+    TextField(controller: additional, minLines: 3, maxLines: 6, decoration: const InputDecoration(hintText: 'معلومات إضافية (اختياري)')),
+    const SizedBox(height: 16),
+    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('بيانات الموقع والمشروع', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
+      SizedBox(height: 7),
+      Text('ستظهر قوائم المحافظة والمديرية والعزلة والقرية/الحي، ثم المشاريع المطابقة للموقع، بعد ربط مرجع CHM-SFD. لا نستخدم حالياً قوائم جغرافية تجريبية قد تؤدي إلى اختيار موقع خاطئ.',
+        style: TextStyle(color: muted, height: 1.6)),
+    ])),
+    const SizedBox(height: 13),
+    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('تحميل المرفقات', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
+      SizedBox(height: 7),
+      Text('إرفاق ملف واحد على الأقل إلزامي. خدمة رفع الملفات والفحص لم تُربط بعد؛ لذلك لا يمكن إتمام الإرسال في هذه النسخة الأولية.',
+        style: TextStyle(color: muted, height: 1.6)),
+      SizedBox(height: 9),
+      Row(children: [Icon(Icons.attach_file, color: blue), SizedBox(width: 7),
+        Expanded(child: Text('رفع المرفقات سيُفعّل بعد تجهيز خدمة التخزين الآمن.', style: TextStyle(color: ink)))]),
+    ])),
+    const SizedBox(height: 18),
+    FilledButton(onPressed: () {
+      if (subject.text.trim().isEmpty || summary.text.trim().isEmpty) { _info(context, 'يرجى إدخال الموضوع وملخص العملية.'); return; }
+      _info(context, 'تم التحقق من حقلي الموضوع والملخص في المعاينة فقط. لم يتم إرسال بيانات إلى CHM-SFD.');
+    }, style: _button(), child: const Text('التحقق من البيانات')),
+    const SizedBox(height: 8),
+    const Text('هذه شاشة تصميم واختبار؛ لا يتم حفظ أو إرسال بيانات فعلية.', textAlign: TextAlign.center,
+      style: TextStyle(color: muted, fontSize: 12)),
+  ]));
+
+PreferredSizeWidget _bar(String title) => AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+  backgroundColor: Colors.white, foregroundColor: navy, elevation: 0);
+ButtonStyle _button() => FilledButton.styleFrom(backgroundColor: blue, minimumSize: const Size.fromHeight(52),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold));
+void _info(BuildContext context, String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child}); final Widget child;
+  @override Widget build(BuildContext context) => Container(width: double.infinity, padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE1E7EF))), child: child);
+}
+class _StepTitle extends StatelessWidget {
+  const _StepTitle({required this.step, required this.title, required this.subtitle});
+  final int step; final String title, subtitle;
+  @override Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    CircleAvatar(backgroundColor: const Color(0xFFEAF5FA), foregroundColor: blue, child: Text('$step')),
+    const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: navy, fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 4), Text(subtitle, style: const TextStyle(color: muted, height: 1.5)),
+    ])),
+  ]);
+}
+class _Label extends StatelessWidget {
+  const _Label(this.text, {this.requiredField = false}); final String text; final bool requiredField;
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 7),
+    child: Row(children: [Text(text, style: const TextStyle(color: ink, fontWeight: FontWeight.w600)),
+      if (requiredField) const Text(' *', style: TextStyle(color: Colors.red))]));
+}
+class _Hint extends StatelessWidget {
+  const _Hint(this.text); final String text;
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 8),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Padding(padding: EdgeInsets.only(top: 5), child: Icon(Icons.check_circle, color: blue, size: 17)),
+      const SizedBox(width: 9), Expanded(child: Text(text, style: const TextStyle(color: ink, fontSize: 13, height: 1.6))),
+    ]));
+}
 class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: Color(0xFFE1E7EF)),
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
-        leading: CircleAvatar(
-          backgroundColor: const Color(0xFFEAF5FA),
-          child: Icon(icon, color: const Color(0xFF1687B8)),
-        ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Text(subtitle),
-        ),
-        trailing: const Icon(Icons.chevron_left),
-        onTap: onTap,
-      ),
-    );
-  }
+  const _ActionCard({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon; final String title, subtitle; final VoidCallback onTap;
+  @override Widget build(BuildContext context) => Card(color: Colors.white, elevation: 0,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE1E7EF))),
+    child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      leading: CircleAvatar(backgroundColor: const Color(0xFFEAF5FA), child: Icon(icon, color: blue)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Padding(padding: const EdgeInsets.only(top: 5), child: Text(subtitle)),
+      trailing: const Icon(Icons.chevron_left), onTap: onTap));
+}
+class _Choice extends StatelessWidget {
+  const _Choice({required this.selected, required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final bool selected; final IconData icon; final String title, subtitle; final VoidCallback onTap;
+  @override Widget build(BuildContext context) => InkWell(borderRadius: BorderRadius.circular(15), onTap: onTap,
+    child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
+      color: selected ? const Color(0xFFEAF5FA) : Colors.white, borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: selected ? blue : const Color(0xFFE1E7EF), width: selected ? 1.5 : 1)),
+      child: Row(children: [
+        CircleAvatar(backgroundColor: Colors.white, child: Icon(icon, color: blue)),
+        const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: navy, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 3), Text(subtitle, style: const TextStyle(color: muted, fontSize: 12)),
+        ])),
+        Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? blue : muted),
+      ])));
 }
