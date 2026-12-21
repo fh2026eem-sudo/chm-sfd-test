@@ -267,7 +267,7 @@ class WasilTeamRepository {
         await _client.send(request).timeout(timeout),
       ).timeout(timeout);
     } on Exception catch (error) {
-      throw WasilApiException('Could not reach the team API: \$error');
+      throw WasilApiException('Could not reach the team API: $error');
     }
   }
 
