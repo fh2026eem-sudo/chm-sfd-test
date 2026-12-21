@@ -10,6 +10,7 @@ async function startGateway(){child=spawn(process.execPath,['server.js'],{cwd:__
 test.before(async()=>{port=18000+Math.floor(Math.random()*1000);base='http://127.0.0.1:'+port;storeDir=fs.mkdtempSync(path.join(os.tmpdir(),'wasil-gateway-'));storeFile=path.join(storeDir,'test-store.json');await startGateway();});
 test.after(async()=>{if(child){child.kill();await new Promise(r=>child.once('exit',r));}if(storeDir)fs.rmSync(storeDir,{recursive:true,force:true});});
 test('health confirms isolated synthetic environment',async()=>{const r=await req('GET','/health');assert.equal(r.data.productionConnected,false);assert.equal(r.data.syntheticData,true);});
+test('gateway refuses to start without an explicit strong test token',async()=>{const env={...process.env,PORT:String(port+1)};delete env.WASIL_TEST_TOKEN;const probe=spawn(process.execPath,['server.js'],{cwd:__dirname,env,stdio:'ignore'});const code=await new Promise(resolve=>probe.once('exit',resolve));assert.equal(code,1);});
 test('reference results are scoped to parent id',async()=>{const r=await req('GET','/api/v1/locations/districts?governorateId=wrong');assert.deepEqual(r.data,[]);});
 test('projects require all geographic filters',async()=>{const r=await req('GET','/api/v1/projects?districtId=dist-test-01');assert.equal(r.status,400);});
 test('geographic cascade returns only children of the selected parent and projects for full location',async()=>{
