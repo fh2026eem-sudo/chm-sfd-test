@@ -12,6 +12,16 @@ test.after(async()=>{if(child){child.kill();await new Promise(r=>child.once('exi
 test('health confirms isolated synthetic environment',async()=>{const r=await req('GET','/health');assert.equal(r.data.productionConnected,false);assert.equal(r.data.syntheticData,true);});
 test('reference results are scoped to parent id',async()=>{const r=await req('GET','/api/v1/locations/districts?governorateId=wrong');assert.deepEqual(r.data,[]);});
 test('projects require all geographic filters',async()=>{const r=await req('GET','/api/v1/projects?districtId=dist-test-01');assert.equal(r.status,400);});
+test('geographic cascade returns only children of the selected parent and projects for full location',async()=>{
+ const g=await req('GET','/api/v1/locations/governorates');assert.equal(g.data[0].id,'gov-test-01');
+ const d=await req('GET','/api/v1/locations/districts?governorateId=gov-test-01');assert.equal(d.data[0].id,'dist-test-01');
+ const s=await req('GET','/api/v1/locations/subdistricts?districtId=dist-test-01');assert.equal(s.data[0].id,'sub-test-01');
+ const v=await req('GET','/api/v1/locations/villages?subdistrictId=sub-test-01');assert.equal(v.data[0].id,'vil-test-01');
+ const p=await req('GET','/api/v1/projects?districtId=dist-test-01&subdistrictId=sub-test-01&villageId=vil-test-01');
+ assert.equal(p.status,200);assert.equal(p.data[0].projectNumber,'TEST-001');
+ const wrong=await req('GET','/api/v1/projects?districtId=wrong&subdistrictId=sub-test-01&villageId=vil-test-01');
+ assert.deepEqual(wrong.data,[]);
+});
 test('anonymous is rejected for complaint',async()=>{const r=await req('POST','/api/v1/intake/operations',{headers:{'idempotency-key':'anonymous-test-key-0001'},body:{operationTypeId:'complaint',anonymous:true}});assert.equal(r.status,422);assert.equal(r.data.error,'anonymous_only_for_report');});
 test('empty project name is rejected',async()=>{const r=await req('POST','/api/v1/intake/operations',{headers:{'idempotency-key':'empty-project-key-0001'},body:{operationTypeId:'report',anonymous:true,location:{governorateId:'gov-test-01',districtId:'dist-test-01',subdistrictId:'sub-test-01',villageId:'vil-test-01'},projectName:'',subject:'x',summary:'y',attachmentIds:['missing']}});assert.equal(r.data.error,'project_name_required');});
 test('missing verified attachment is rejected',async()=>{const r=await req('POST','/api/v1/intake/operations',{headers:{'idempotency-key':'missing-attachment-0001'},body:{operationTypeId:'report',anonymous:true,location:{governorateId:'gov-test-01',districtId:'dist-test-01',subdistrictId:'sub-test-01',villageId:'vil-test-01'},projectName:'مشروع',subject:'x',summary:'y',attachmentIds:['missing']}});assert.equal(r.data.error,'verified_attachment_required');});
