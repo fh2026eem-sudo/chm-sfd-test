@@ -68,7 +68,7 @@ const server=http.createServer(async(req,res)=>{try{
   const p=await json(req),fingerprint=crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex');
   if(keys.has(key)){const old=keys.get(key);return old.fingerprint===fingerprint?send(res,202,old.receipt):send(res,409,{error:'idempotency_key_payload_conflict'});}
   const error=validate(p);if(error)return send(res,422,{error});const now=new Date().toISOString(),intakeId='int_'+crypto.randomUUID(),receipt={intakeId,receiptNumber:'WST-'+crypto.randomBytes(5).toString('hex').toUpperCase(),status:'received',receivedAt:now};
-  operations.set(intakeId,{...p,intakeId,receiptNumber:receipt.receiptNumber,status:'received',createdAt:now});keys.set(key,{fingerprint,receipt});persist();return send(res,202,receipt);
+  operations.set(intakeId,{...p,intakeId,receiptNumber:receipt.receiptNumber,status:'received',createdAt:now});keys.set(key,{fingerprint,receipt});audit.push({intakeId,action:'received',previousStatus:null,status:'received',reason:null,at:now});persist();return send(res,202,receipt);
  }
  return send(res,404,{error:'not_found'});
 }catch(e){return send(res,e.message==='body_too_large'?413:400,{error:e.message||'bad_request'});}});
