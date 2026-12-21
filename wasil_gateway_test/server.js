@@ -1,7 +1,8 @@
 // Isolated, in-memory Wasil test gateway. Synthetic data only; never use in production.
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
-const PORT=Number(process.env.PORT||8787),TOKEN=process.env.WASIL_TEST_TOKEN||'wasil-test-token',MAX=10*1024*1024;
+const PORT=Number(process.env.PORT||8787),HOST=process.env.WASIL_TEST_HOST||'127.0.0.1',TOKEN=process.env.WASIL_TEST_TOKEN||'',MAX=10*1024*1024;
+if(TOKEN.length<32){process.stderr.write('WASIL_TEST_TOKEN is required and must contain at least 32 characters.\\n');process.exit(1);}
 const STORE=process.env.WASIL_TEST_DATA_FILE||path.join(__dirname,'data','test-store.json');
 function loadStore(){try{const x=JSON.parse(fs.readFileSync(STORE,'utf8'));return {operations:new Map(x.operations||[]),keys:new Map(x.keys||[]),attachments:new Map(x.attachments||[]),audit:Array.isArray(x.audit)?x.audit:[]};}catch(e){if(e.code==='ENOENT')return {operations:new Map(),keys:new Map(),attachments:new Map(),audit:[]};throw e;}}
 const state=loadStore(),operations=state.operations,keys=state.keys,attachments=state.attachments,audit=state.audit;
@@ -71,4 +72,4 @@ const server=http.createServer(async(req,res)=>{try{
  }
  return send(res,404,{error:'not_found'});
 }catch(e){return send(res,e.message==='body_too_large'?413:400,{error:e.message||'bad_request'});}});
-server.listen(PORT,()=>process.stdout.write('Wasil test gateway listening on '+PORT+'\n'));
+server.listen(PORT,HOST,()=>process.stdout.write('Wasil test gateway listening on '+HOST+':'+PORT+'\\n'));
