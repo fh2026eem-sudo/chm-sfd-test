@@ -467,6 +467,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
     const Text('هذه شاشة تصميم واختبار؛ لا يتم حفظ أو إرسال بيانات فعلية.', textAlign: TextAlign.center,
       style: TextStyle(color: muted, fontSize: 12)),
   ]));
+}
 
 class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key, required this.kind, required this.anonymous, required this.name,
