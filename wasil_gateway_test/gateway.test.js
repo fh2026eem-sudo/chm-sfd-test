@@ -2,7 +2,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{spawn}=require('node:child_process'),http=require('node:http');
 let child,base;
 function req(method,path,{body,auth='Bearer wasil-test-token',headers={}}={}){return new Promise((resolve,reject)=>{const data=body===undefined?null:Buffer.from(JSON.stringify(body));const r=http.request(base+path,{method,headers:{authorization:auth,...(data?{'content-type':'application/json','content-length':data.length}:{}),...headers}},s=>{let b='';s.setEncoding('utf8');s.on('data',c=>b+=c);s.on('end',()=>resolve({status:s.statusCode,data:b?JSON.parse(b):null}));});r.on('error',reject);if(data)r.write(data);r.end();});}
-test.before(async()=>{const port=18000+Math.floor(Math.random()*1000);base='http://127.0.0.1:'+port;child=spawn(process.execPath,['server.js'],{cwd:__dirname,env:{...process.env,PORT:String(port),WASIL_TEST_TOKEN:'wasil-test-token'},stdio:'ignore'});await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(async()=>{try{const r=await req('GET','/health');if(r.status===200){clearInterval(timer);resolve();}}catch{}if(++n>40){clearInterval(timer);reject(Error('gateway did not start'));}},100);});});
+
+function uploadPdf(name='test.pdf'){return new Promise((resolve,reject)=>{const boundary='----wasil-test-boundary';const body=Buffer.from('--'+boundary+'\\r\\nContent-Disposition: form-data; name="file"; filename="'+name+'"\\r\\nContent-Type: application/pdf\\r\\n\\r\\n%PDF-1.4 synthetic test\\r\\n--'+boundary+'--\\r\\n');const r=http.request(base+'/api/v1/attachments',{method:'POST',headers:{authorization:'Bearer wasil-test-token','content-type':'multipart/form-data; boundary='+boundary,'content-length':body.length}},res=>{let b='';res.setEncoding('utf8');res.on('data',c=>b+=c);res.on('end',()=>resolve({status:res.statusCode,data:JSON.parse(b)}));});r.on('error',reject);r.write(body);r.end();});}
+async function createReport(key){const a=await uploadPdf();assert.equal(a.status,202);return req('POST','/api/v1/intake/operations',{headers:{'idempotency-key':key},body:{operationTypeId:'report',anonymous:true,location:{governorateId:'gov-test-01',districtId:'dist-test-01',subdistrictId:'sub-test-01',villageId:'vil-test-01'},projectName:'مشروع اختبار',subject:'موضوع تجريبي',summary:'ملخص تجريبي',attachmentIds:[a.data.attachmentId]}});}
+\ntest.before(async()=>{const port=18000+Math.floor(Math.random()*1000);base='http://127.0.0.1:'+port;child=spawn(process.execPath,['server.js'],{cwd:__dirname,env:{...process.env,PORT:String(port),WASIL_TEST_TOKEN:'wasil-test-token'},stdio:'ignore'});await new Promise((resolve,reject)=>{let n=0;const timer=setInterval(async()=>{try{const r=await req('GET','/health');if(r.status===200){clearInterval(timer);resolve();}}catch{}if(++n>40){clearInterval(timer);reject(Error('gateway did not start'));}},100);});});
 test.after(()=>child?.kill());
 test('health confirms isolated synthetic environment',async()=>{const r=await req('GET','/health');assert.equal(r.data.productionConnected,false);assert.equal(r.data.syntheticData,true);});
 test('reference results are scoped to parent id',async()=>{const r=await req('GET','/api/v1/locations/districts?governorateId=wrong');assert.deepEqual(r.data,[]);});
@@ -12,3 +15,23 @@ test('empty project name is rejected',async()=>{const r=await req('POST','/api/v
 test('missing verified attachment is rejected',async()=>{const r=await req('POST','/api/v1/intake/operations',{headers:{'idempotency-key':'missing-attachment-0001'},body:{operationTypeId:'report',anonymous:true,location:{governorateId:'gov-test-01',districtId:'dist-test-01',subdistrictId:'sub-test-01',villageId:'vil-test-01'},projectName:'مشروع',subject:'x',summary:'y',attachmentIds:['missing']}});assert.equal(r.data.error,'verified_attachment_required');});
 test('inconsistent geographic hierarchy is rejected',async()=>{const r=await req('POST','/api/v1/intake/operations',{headers:{'idempotency-key':'bad-location-key-0001'},body:{operationTypeId:'report',anonymous:true,location:{governorateId:'gov-test-01',districtId:'wrong',subdistrictId:'sub-test-01',villageId:'vil-test-01'},projectName:'مشروع',subject:'x',summary:'y',attachmentIds:['missing']}});assert.equal(r.data.error,'invalid_or_inconsistent_location');});
 test('bearer token is required',async()=>{const r=await req('GET','/api/v1/references/operation-types',{auth:''});assert.equal(r.status,401);});
+
+test('review queue shows newly received intake and supports return with reason',async()=>{
+ const created=await createReport('review-return-key-0001');assert.equal(created.status,202);assert.equal(created.data.status,'received');
+ const queue=await req('GET','/api/v1/review/operations?status=received');assert.ok(queue.data.items.some(x=>x.intakeId===created.data.intakeId));
+ const missingReason=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'return_for_completion',reason:'no'}});
+ assert.equal(missingReason.status,422);assert.equal(missingReason.data.error,'review_reason_required');
+ const returned=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'return_for_completion',reason:'يرجى استكمال بيانات الموقع'}});
+ assert.equal(returned.data.status,'returned_for_completion');
+});
+test('review rejection requires a reason and records audit event',async()=>{
+ const created=await createReport('review-reject-key-0001');assert.equal(created.status,202);
+ const rejected=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'reject',reason:'البيانات غير مطابقة'}});
+ assert.equal(rejected.data.status,'rejected');
+ const audit=await req('GET','/api/v1/review/audit');assert.ok(audit.data.items.some(x=>x.intakeId===created.data.intakeId&&x.action==='reject'));
+});
+test('approval is explicitly test-only and never claims central transfer',async()=>{
+ const created=await createReport('review-approve-key-0001');assert.equal(created.status,202);
+ const approved=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'approve_test_transfer'}});
+ assert.equal(approved.data.status,'approved_for_test_transfer');assert.match(approved.data.notice,/no CHM-SFD transfer occurred/);
+});
