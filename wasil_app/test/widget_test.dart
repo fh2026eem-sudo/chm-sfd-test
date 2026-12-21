@@ -65,4 +65,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('بيانات مقدم شكوى'), findsOneWidget);
   });
+
+  testWidgets('anonymous identity switch is not offered for complaints', (tester) async {
+    await tester.pumpWidget(const WasilApp());
+    await tester.tap(find.text('ابدأ الآن'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شكوى').first);
+    await tester.pumpAndSettle();
+    expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsNothing);
+    expect(find.text('الاسم'), findsOneWidget);
+  });
+
+  testWidgets('identified submission requires name, gender and submitter role', (tester) async {
+    await tester.pumpWidget(const WasilApp());
+    await tester.tap(find.text('ابدأ الآن'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شكوى').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('متابعة إلى بيانات العملية'));
+    await tester.pumpAndSettle();
+    expect(find.text('يرجى استكمال الاسم والجنس وصفة مقدم العملية.'), findsOneWidget);
+  });
+
+  testWidgets('submitter role options match the approved list', (tester) async {
+    await tester.pumpWidget(const WasilApp());
+    await tester.tap(find.text('ابدأ الآن'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شكوى').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اختر الصفة'));
+    await tester.pumpAndSettle();
+    for (final role in ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى']) {
+      expect(find.text(role), findsWidgets);
+    }
+  });
 }
