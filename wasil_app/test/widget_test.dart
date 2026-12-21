@@ -4,7 +4,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:wasil_app/main.dart';
 
 Future<void> pumpHome(WidgetTester tester) async {
-  await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+  await tester.pumpWidget(const WasilApp());
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('ابدأ الآن'));
   await tester.pumpAndSettle();
 }
 
