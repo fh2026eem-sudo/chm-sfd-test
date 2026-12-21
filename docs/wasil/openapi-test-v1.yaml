@@ -1,0 +1,208 @@
+openapi: 3.1.0
+info:
+  title: Wasil Public Intake API
+  version: 1.0.0-test
+  description: >
+    Contract for the isolated Wasil test gateway. It is not a production endpoint.
+servers:
+  - url: https://TEST-GATEWAY-HOST/api/v1
+    description: Placeholder only; replace only after test hosting is approved.
+security:
+  - bearerAuth: []
+paths:
+  /references/operation-types:
+    get:
+      operationId: listOperationTypes
+      responses:
+        '200':
+          description: Approved operation types
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReferenceItem' }
+  /locations/governorates:
+    get:
+      operationId: listGovernorates
+      responses:
+        '200':
+          description: Reference governorates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReferenceItem' }
+  /locations/districts:
+    get:
+      operationId: listDistricts
+      parameters:
+        - in: query
+          name: governorateId
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Districts within selected governorate
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReferenceItem' }
+  /locations/subdistricts:
+    get:
+      operationId: listSubdistricts
+      parameters:
+        - in: query
+          name: districtId
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Subdistricts within selected district
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReferenceItem' }
+  /locations/villages:
+    get:
+      operationId: listVillages
+      parameters:
+        - in: query
+          name: subdistrictId
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Villages within selected subdistrict
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReferenceItem' }
+  /projects:
+    get:
+      operationId: listProjectsByLocation
+      parameters:
+        - { in: query, name: districtId, required: true, schema: { type: string } }
+        - { in: query, name: subdistrictId, required: true, schema: { type: string } }
+        - { in: query, name: villageId, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Projects scoped to the selected location only
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ProjectReference' }
+  /attachments:
+    post:
+      operationId: uploadAttachmentToQuarantine
+      description: Uploads to quarantine; the file is not publicly accessible.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '202':
+          description: Quarantine upload accepted for scanning
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttachmentReceipt' }
+        '413': { description: File exceeds configured test limit }
+        '415': { description: Unsupported file type }
+  /intake/operations:
+    post:
+      operationId: submitPublicOperation
+      description: Creates an intake record only; it does not create an official CHM-SFD record.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, minLength: 16, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublicOperation' }
+      responses:
+        '202':
+          description: Stored in test intake queue with status received
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IntakeReceipt' }
+        '400': { description: Invalid request }
+        '409': { description: Duplicate or conflicting idempotency key }
+        '422': { description: Business rule validation failed }
+        '503': { description: Reference or intake service unavailable }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    ReferenceItem:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    ProjectReference:
+      type: object
+      required: [id, name, status]
+      properties:
+        id: { type: string }
+        projectNumber: { type: [string, 'null'] }
+        name: { type: string }
+        status: { type: string, enum: [active, completed, suspended, unknown] }
+    AttachmentReceipt:
+      type: object
+      required: [attachmentId, status, fileName]
+      properties:
+        attachmentId: { type: string }
+        status: { type: string, enum: [scanning, verified, rejected] }
+        fileName: { type: string }
+        mediaType: { type: string }
+    PublicOperation:
+      type: object
+      required: [operationTypeId, anonymous, complainantRoleId, location, projectName, subject, summary, attachmentIds]
+      properties:
+        operationTypeId: { type: string }
+        anonymous: { type: boolean }
+        submitterName: { type: [string, 'null'] }
+        genderId: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        secondaryPhone: { type: [string, 'null'] }
+        email: { type: [string, 'null'], format: email }
+        complainantRoleId: { type: string }
+        complainedAgainst: { type: [string, 'null'] }
+        location:
+          type: object
+          required: [governorateId, districtId, subdistrictId, villageId]
+          properties:
+            governorateId: { type: string }
+            districtId: { type: string }
+            subdistrictId: { type: string }
+            villageId: { type: string }
+        projectNumber: { type: [string, 'null'] }
+        projectName: { type: string, minLength: 1 }
+        subject: { type: string, minLength: 1 }
+        summary: { type: string, minLength: 1 }
+        additionalDetails: { type: [string, 'null'] }
+        attachmentIds:
+          type: array
+          minItems: 1
+          items: { type: string }
+    IntakeReceipt:
+      type: object
+      required: [intakeId, receiptNumber, status, receivedAt]
+      properties:
+        intakeId: { type: string }
+        receiptNumber: { type: string }
+        status: { type: string, const: received }
+        receivedAt: { type: string, format: date-time }
