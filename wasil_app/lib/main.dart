@@ -539,7 +539,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Future<void> pickAttachments() async {
     setState(() => picking = true);
     try {
-      final result = await FilePicker.platform.pickFiles(allowMultiple: true, withData: false);
+      final result = await FilePicker.platform.pickFiles(allowMultiple: true, withData: true);
       if (result != null && mounted) {
         final rejected = <String>[];
         setState(() {
