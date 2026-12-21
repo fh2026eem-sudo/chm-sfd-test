@@ -110,7 +110,7 @@ class _SubmitterScreenState extends State<SubmitterScreen> {
       _info(context, 'يرجى استكمال الاسم والجنس وصفة مقدم العملية.'); return; }
     if (!anonymous && phone.text.trim().isEmpty && email.text.trim().isEmpty) {
       _info(context, 'أدخل رقم الهاتف أو البريد الإلكتروني كوسيلة تواصل.'); return; }
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DetailsScreen(
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => LocationProjectScreen(
       kind: widget.kind, anonymous: anonymous, name: name.text.trim(), phone: phone.text.trim(),
       email: email.text.trim(), against: against.text.trim())));
   }
@@ -151,6 +151,80 @@ class _SubmitterScreenState extends State<SubmitterScreen> {
     const SizedBox(height: 20),
     FilledButton(onPressed: next, style: _button(), child: const Text('متابعة إلى بيانات العملية')),
   ]));
+
+class LocationProjectScreen extends StatefulWidget {
+  const LocationProjectScreen({super.key, required this.kind, required this.anonymous,
+    required this.name, required this.phone, required this.email, required this.against});
+  final OpKind kind;
+  final bool anonymous;
+  final String name, phone, email, against;
+  @override State<LocationProjectScreen> createState() => _LocationProjectScreenState();
+}
+
+class _LocationProjectScreenState extends State<LocationProjectScreen> {
+  final projectNumber = TextEditingController(), projectName = TextEditingController();
+  @override void dispose() { projectNumber.dispose(); projectName.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _bar('بيانات الموقع والمشروع'),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      const _StepTitle(step: 3, title: 'حدد موقع العملية', subtitle: 'تُستخدم بيانات الموقع لتصفية المشاريع وإظهار المشاريع المطابقة فقط.'),
+      const SizedBox(height: 16),
+      const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Icon(Icons.sync_problem_outlined, color: blue), SizedBox(width: 8),
+          Expanded(child: Text('المرجع الجغرافي غير متصل بعد', style: TextStyle(color: navy, fontWeight: FontWeight.bold)))]),
+        SizedBox(height: 8),
+        Text('لن تظهر خيارات تجريبية غير موثوقة. ستُفعّل القوائم عند ربط نسخة CHM-SFD الاختبارية، وبالتسلسل: المحافظة، المديرية، العزلة، القرية/الحي.',
+          style: TextStyle(color: muted, height: 1.6)),
+      ])),
+      const SizedBox(height: 16),
+      const _Label('المحافظة'),
+      const _ReferenceUnavailableField(label: 'ستُحمّل من المرجع المركزي'),
+      const SizedBox(height: 12),
+      const _Label('المديرية'),
+      const _ReferenceUnavailableField(label: 'تُتاح بعد اختيار المحافظة'),
+      const SizedBox(height: 12),
+      const _Label('العزلة'),
+      const _ReferenceUnavailableField(label: 'تُتاح بعد اختيار المديرية'),
+      const SizedBox(height: 12),
+      const _Label('القرية/الحي'),
+      const _ReferenceUnavailableField(label: 'تُتاح بعد اختيار العزلة'),
+      const SizedBox(height: 20),
+      const Divider(),
+      const SizedBox(height: 10),
+      const Text('بيانات المشروع', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 18)),
+      const SizedBox(height: 7),
+      const Text('لن يعرض التطبيق إلا المشاريع المرتبطة بالموقع المحدد. يمكنك كتابة اسم المشروع حتى إذا لم يتوفر رقمه.',
+        style: TextStyle(color: muted, height: 1.6)),
+      const SizedBox(height: 14),
+      const _Label('رقم المشروع'),
+      TextField(controller: projectNumber, decoration: const InputDecoration(hintText: 'اختياري')),
+      const SizedBox(height: 12),
+      const _Label('اسم المشروع', requiredField: true),
+      TextField(controller: projectName, decoration: const InputDecoration(hintText: 'أدخل اسم المشروع كاملاً')),
+      const SizedBox(height: 20),
+      FilledButton(onPressed: () {
+        if (projectName.text.trim().isEmpty) {
+          _info(context, 'اسم المشروع حقل إلزامي.'); return;
+        }
+        _info(context, 'تم التحقق من اسم المشروع. لا يمكن اعتماد الموقع أو إرسال العملية قبل ربط المرجع الجغرافي.');
+      }, style: _button(), child: const Text('متابعة إلى تفاصيل العملية')),
+      const SizedBox(height: 8),
+      const Text('لا يتم إرسال أو حفظ بيانات فعلية في هذه النسخة التجريبية.',
+        textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
+    ]),
+  );
+}
+
+class _ReferenceUnavailableField extends StatelessWidget {
+  const _ReferenceUnavailableField({required this.label});
+  final String label;
+  @override Widget build(BuildContext context) => InputDecorator(
+    decoration: const InputDecoration(enabled: false, suffixIcon: Icon(Icons.lock_outline, size: 18)),
+    child: Text(label, style: const TextStyle(color: muted)),
+  );
+}
 
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
