@@ -168,6 +168,7 @@ class _TypeScreenState extends State<TypeScreen> {
       MaterialPageRoute<void>(builder: (_) => SubmitterScreen(kind: selected!))),
       style: _button(), child: const Text('متابعة')),
   ]));
+}
 
 class SubmitterScreen extends StatefulWidget {
   const SubmitterScreen({super.key, required this.kind});
