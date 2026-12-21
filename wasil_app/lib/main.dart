@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'intake_submission.dart';
+import 'wasil_api_intake_repository.dart';
+import 'wasil_reference_repository.dart';
 
 void main() => runApp(const WasilApp());
 const navy = Color(0xFF10234F), blue = Color(0xFF1687B8), ink = Color(0xFF273449), muted = Color(0xFF68758A);
@@ -291,8 +294,133 @@ class LocationProjectScreen extends StatefulWidget {
 }
 
 class _LocationProjectScreenState extends State<LocationProjectScreen> {
+  static const _apiUrl = String.fromEnvironment('WASIL_API_BASE_URL');
+  static const _apiToken = String.fromEnvironment('WASIL_API_TOKEN');
+  static const _allowLocalHttp = bool.fromEnvironment('WASIL_ALLOW_INSECURE_LOCALHOST');
   final projectNumber = TextEditingController(), projectName = TextEditingController();
-  @override void dispose() { projectNumber.dispose(); projectName.dispose(); super.dispose(); }
+  late final WasilReferenceRepository? _repository;
+  List<WasilReferenceItem> governorates = [], districts = [], subdistricts = [], villages = [];
+  List<WasilProjectReference> projects = [];
+  WasilReferenceItem? governorate, district, subdistrict, village;
+  WasilProjectReference? selectedProject;
+  bool loading = false;
+  String? referenceError;
+
+  @override
+  void initState() {
+    super.initState();
+    final configured = _apiUrl.trim().isNotEmpty && _apiToken.trim().isNotEmpty;
+    if (configured) {
+      try {
+        final uri = Uri.parse(_apiUrl);
+        _repository = WasilReferenceRepository(config: WasilApiConfig(
+          baseUri: uri, bearerToken: _apiToken,
+          allowInsecureLocalhost: _allowLocalHttp,
+        ));
+        _loadGovernorates();
+      } catch (error) {
+        _repository = null;
+        referenceError = 'إعدادات خدمة المراجع غير صحيحة: $error';
+      }
+    } else {
+      _repository = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    projectNumber.dispose();
+    projectName.dispose();
+    _repository?.close();
+    super.dispose();
+  }
+
+  Future<void> _loadGovernorates() async {
+    if (_repository == null) return;
+    setState(() { loading = true; referenceError = null; });
+    try {
+      final values = await _repository!.governorates();
+      if (!mounted) return;
+      setState(() => governorates = values);
+    } catch (_) {
+      if (mounted) setState(() => referenceError = 'تعذر تحميل المحافظات من المرجع المركزي. تحقق من خدمة الاختبار والاتصال.');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> _loadDistricts(WasilReferenceItem value) async {
+    setState(() {
+      governorate = value; district = null; subdistrict = null; village = null;
+      districts = []; subdistricts = []; villages = []; projects = [];
+      selectedProject = null; loading = true; referenceError = null;
+    });
+    try {
+      final values = await _repository!.districts(value.id);
+      if (mounted) setState(() => districts = values);
+    } catch (_) {
+      if (mounted) setState(() => referenceError = 'تعذر تحميل المديريات التابعة للمحافظة المحددة.');
+    } finally { if (mounted) setState(() => loading = false); }
+  }
+
+  Future<void> _loadSubdistricts(WasilReferenceItem value) async {
+    setState(() {
+      district = value; subdistrict = null; village = null;
+      subdistricts = []; villages = []; projects = []; selectedProject = null;
+      loading = true; referenceError = null;
+    });
+    try {
+      final values = await _repository!.subdistricts(value.id);
+      if (mounted) setState(() => subdistricts = values);
+    } catch (_) {
+      if (mounted) setState(() => referenceError = 'تعذر تحميل العزل التابعة للمديرية المحددة.');
+    } finally { if (mounted) setState(() => loading = false); }
+  }
+
+  Future<void> _loadVillages(WasilReferenceItem value) async {
+    setState(() {
+      subdistrict = value; village = null; villages = []; projects = [];
+      selectedProject = null; loading = true; referenceError = null;
+    });
+    try {
+      final values = await _repository!.villages(value.id);
+      if (mounted) setState(() => villages = values);
+    } catch (_) {
+      if (mounted) setState(() => referenceError = 'تعذر تحميل القرى/الأحياء التابعة للعزلة المحددة.');
+    } finally { if (mounted) setState(() => loading = false); }
+  }
+
+  Future<void> _loadProjects(WasilReferenceItem value) async {
+    setState(() {
+      village = value; projects = []; selectedProject = null;
+      loading = true; referenceError = null;
+    });
+    try {
+      final values = await _repository!.projects(
+        districtId: district!.id,
+        subdistrictId: subdistrict!.id,
+        villageId: value.id,
+      );
+      if (mounted) setState(() => projects = values);
+    } catch (_) {
+      if (mounted) setState(() => referenceError = 'تعذر تحميل المشاريع المطابقة للموقع المحدد.');
+    } finally { if (mounted) setState(() => loading = false); }
+  }
+
+  Widget _referenceDropdown({
+    required String hint,
+    required List<WasilReferenceItem> items,
+    required WasilReferenceItem? value,
+    required ValueChanged<WasilReferenceItem?>? onChanged,
+  }) => DropdownButtonFormField<WasilReferenceItem>(
+    value: value,
+    isExpanded: true,
+    decoration: InputDecoration(hintText: hint),
+    items: items.map((item) => DropdownMenuItem(
+      value: item, child: Text(item.name, overflow: TextOverflow.ellipsis),
+    )).toList(),
+    onChanged: loading ? null : onChanged,
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -300,32 +428,55 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
     body: ListView(padding: const EdgeInsets.all(20), children: [
       const _StepTitle(step: 3, title: 'حدد موقع العملية', subtitle: 'تُستخدم بيانات الموقع لتصفية المشاريع وإظهار المشاريع المطابقة فقط.'),
       const SizedBox(height: 16),
-      const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Icon(Icons.sync_problem_outlined, color: blue), SizedBox(width: 8),
-          Expanded(child: Text('المرجع الجغرافي غير متصل بعد', style: TextStyle(color: navy, fontWeight: FontWeight.bold)))]),
-        SizedBox(height: 8),
-        Text('لن تظهر خيارات تجريبية غير موثوقة. ستُفعّل القوائم عند ربط نسخة CHM-SFD الاختبارية، وبالتسلسل: المحافظة، المديرية، العزلة، القرية/الحي.',
-          style: TextStyle(color: muted, height: 1.6)),
-      ])),
-      const SizedBox(height: 16),
-      const _Label('المحافظة'),
-      const _ReferenceUnavailableField(label: 'ستُحمّل من المرجع المركزي'),
-      const SizedBox(height: 12),
-      const _Label('المديرية'),
-      const _ReferenceUnavailableField(label: 'تُتاح بعد اختيار المحافظة'),
-      const SizedBox(height: 12),
-      const _Label('العزلة'),
-      const _ReferenceUnavailableField(label: 'تُتاح بعد اختيار المديرية'),
-      const SizedBox(height: 12),
-      const _Label('القرية/الحي'),
-      const _ReferenceUnavailableField(label: 'تُتاح بعد اختيار العزلة'),
+      if (_repository == null)
+        const _Panel(child: Text(
+          'خدمة المراجع غير مفعّلة في هذه النسخة. لن نعرض خيارات جغرافية أو مشاريع افتراضية. عند اعتماد خادم الاختبار تُحمّل القوائم بالتسلسل من المرجع المركزي.',
+          style: TextStyle(color: muted, height: 1.7)))
+      else ...[
+        if (referenceError != null)
+          _Panel(child: Text(referenceError!, style: const TextStyle(color: Colors.red, height: 1.6))),
+        if (loading) const LinearProgressIndicator(),
+        const _Label('المحافظة', requiredField: true),
+        _referenceDropdown(hint: 'اختر المحافظة', items: governorates, value: governorate,
+          onChanged: (v) { if (v != null) _loadDistricts(v); }),
+        const SizedBox(height: 12),
+        const _Label('المديرية', requiredField: true),
+        _referenceDropdown(hint: 'اختر المديرية', items: districts, value: district,
+          onChanged: governorate == null ? null : (v) { if (v != null) _loadSubdistricts(v); }),
+        const SizedBox(height: 12),
+        const _Label('العزلة', requiredField: true),
+        _referenceDropdown(hint: 'اختر العزلة', items: subdistricts, value: subdistrict,
+          onChanged: district == null ? null : (v) { if (v != null) _loadVillages(v); }),
+        const SizedBox(height: 12),
+        const _Label('القرية/الحي', requiredField: true),
+        _referenceDropdown(hint: 'اختر القرية/الحي', items: villages, value: village,
+          onChanged: subdistrict == null ? null : (v) { if (v != null) _loadProjects(v); }),
+      ],
       const SizedBox(height: 20),
       const Divider(),
       const SizedBox(height: 10),
       const Text('بيانات المشروع', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 18)),
       const SizedBox(height: 7),
-      const Text('لن يعرض التطبيق إلا المشاريع المرتبطة بالموقع المحدد. يمكنك كتابة اسم المشروع حتى إذا لم يتوفر رقمه.',
-        style: TextStyle(color: muted, height: 1.6)),
+      const Text('بعد اختيار الموقع ستظهر المشاريع المرتبطة به فقط. يبقى اسم المشروع إلزامياً ويمكن إدخاله يدوياً إذا لم يظهر في القائمة.', style: TextStyle(color: muted, height: 1.6)),
+      if (_repository != null && village != null) ...[
+        const SizedBox(height: 12),
+        const _Label('المشاريع المطابقة للموقع'),
+        DropdownButtonFormField<WasilProjectReference>(
+          value: selectedProject, isExpanded: true,
+          decoration: const InputDecoration(hintText: 'اختر مشروعاً (اختياري)'),
+          items: projects.map((p) => DropdownMenuItem(value: p,
+            child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
+          onChanged: (value) => setState(() {
+            selectedProject = value;
+            if (value != null) {
+              projectName.text = value.name;
+              projectNumber.text = value.projectNumber ?? '';
+            }
+          }),
+        ),
+        if (projects.isEmpty && !loading)
+          const Padding(padding: EdgeInsets.only(top: 6), child: Text('لا توجد مشاريع مرجعية لهذا الموقع؛ يمكنك إدخال الاسم يدوياً.', style: TextStyle(color: muted, fontSize: 12))),
+      ],
       const SizedBox(height: 14),
       const _Label('رقم المشروع'),
       TextField(controller: projectNumber, decoration: const InputDecoration(hintText: 'اختياري')),
@@ -334,29 +485,21 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
       TextField(controller: projectName, decoration: const InputDecoration(hintText: 'أدخل اسم المشروع كاملاً')),
       const SizedBox(height: 20),
       FilledButton(onPressed: () {
-        if (projectName.text.trim().isEmpty) {
-          _info(context, 'اسم المشروع حقل إلزامي.'); return;
+        if (projectName.text.trim().isEmpty) { _info(context, 'اسم المشروع حقل إلزامي.'); return; }
+        if (_repository != null && (governorate == null || district == null || subdistrict == null || village == null)) {
+          _info(context, 'يرجى تحديد المحافظة والمديرية والعزلة والقرية/الحي من المرجع المركزي.'); return;
         }
         Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DetailsScreen(
           kind: widget.kind, anonymous: widget.anonymous, name: widget.name,
           gender: widget.gender, role: widget.role, phone: widget.phone,
           extraPhone: widget.extraPhone, email: widget.email, against: widget.against,
-          projectNumber: projectNumber.text.trim(),
-          projectName: projectName.text.trim())));
+          governorateId: governorate?.id, districtId: district?.id,
+          subdistrictId: subdistrict?.id, villageId: village?.id,
+          projectNumber: projectNumber.text.trim(), projectName: projectName.text.trim())));
       }, style: _button(), child: const Text('متابعة إلى تفاصيل العملية')),
       const SizedBox(height: 8),
-      const Text('لا يتم إرسال أو حفظ بيانات فعلية في هذه النسخة التجريبية.',
-        textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
+      const Text('لا يتم إرسال أو حفظ بيانات فعلية في هذه النسخة التجريبية.', textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
     ]),
-  );
-}
-
-class _ReferenceUnavailableField extends StatelessWidget {
-  const _ReferenceUnavailableField({required this.label});
-  final String label;
-  @override Widget build(BuildContext context) => InputDecorator(
-    decoration: const InputDecoration(enabled: false, suffixIcon: Icon(Icons.lock_outline, size: 18)),
-    child: Text(label, style: const TextStyle(color: muted)),
   );
 }
 
@@ -379,7 +522,7 @@ class AttachmentPolicy {
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
-    required this.email, required this.against, required this.projectNumber, required this.projectName});
+    required this.email, required this.against, required this.projectNumber, required this.projectName,\n    this.governorateId, this.districtId, this.subdistrictId, this.villageId});
   final OpKind kind; final bool anonymous;
   final String name, phone, extraPhone, email, against, projectNumber, projectName;
   final String? gender, role;
@@ -487,7 +630,7 @@ class ReviewScreen extends StatelessWidget {
   const ReviewScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
     required this.email, required this.against, required this.projectNumber,
-    required this.projectName, required this.subject, required this.summary, required this.additional,
+    required this.projectName, required this.subject, required this.summary, required this.additional,\n    this.governorateId, this.districtId, this.subdistrictId, this.villageId,
     required this.attachments});
   final OpKind kind;
   final bool anonymous;
@@ -515,7 +658,7 @@ class ReviewScreen extends StatelessWidget {
       _ReviewSection(title: 'بيانات المشروع', rows: {
         'اسم المشروع': projectName,
         if (projectNumber.isNotEmpty) 'رقم المشروع': projectNumber,
-        'الموقع': 'بانتظار ربط المرجع الجغرافي',
+        'الموقع': [governorateId, districtId, subdistrictId, villageId].every((v) => v != null) ? 'تم تحديد الموقع من المرجع المركزي' : 'لم يتم تحديد مرجع جغرافي',
       }),
       _ReviewSection(title: 'تفاصيل العملية', rows: {
         'الموضوع': subject,
