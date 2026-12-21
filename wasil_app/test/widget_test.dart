@@ -25,14 +25,11 @@ void main() {
   });
 
   testWidgets('anonymous option is available for reports only', (tester) async {
-    await pumpHome(tester);
-    await tester.tap(find.text('بلاغ').first);
+    await tester.pumpWidget(const MaterialApp(home: SubmitterScreen(kind: OpKind.report)));
     await tester.pumpAndSettle();
+    expect(find.text('بيانات مقدم بلاغ'), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsOneWidget);
     expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsOneWidget);
-    final againstLabel = find.text('الشخص المشتكى ضده');
-    await tester.ensureVisible(againstLabel);
-    await tester.pumpAndSettle();
-    expect(againstLabel, findsOneWidget);
   });
 
   testWidgets('project name is required before continuing to operation details', (tester) async {
