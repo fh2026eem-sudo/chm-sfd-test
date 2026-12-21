@@ -17,8 +17,7 @@ void main() {
   });
 
   testWidgets('operation type screen lists all six operation types', (tester) async {
-    await pumpHome(tester);
-    await tester.tap(find.text('شكوى').first);
+    await tester.pumpWidget(const MaterialApp(home: TypeScreen()));
     await tester.pumpAndSettle();
     for (final label in ['شكوى', 'بلاغ', 'طلب', 'استفسار', 'مقترح', 'إطراء']) {
       expect(find.text(label), findsWidgets);
