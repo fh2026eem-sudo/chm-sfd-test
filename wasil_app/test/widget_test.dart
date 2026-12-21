@@ -38,11 +38,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(SwitchListTile).first);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('متابعة إلى بيانات العملية'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -650));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('متابعة إلى بيانات العملية'));
     await tester.pumpAndSettle();
     expect(find.text('بيانات الموقع والمشروع'), findsOneWidget);
-    await tester.ensureVisible(find.text('متابعة إلى تفاصيل العملية'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -700));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('متابعة إلى تفاصيل العملية'));
     await tester.pumpAndSettle();
     expect(find.text('اسم المشروع حقل إلزامي.'), findsOneWidget);
@@ -70,7 +72,8 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('متابعة إلى بيانات العملية'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -650));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('متابعة إلى بيانات العملية'));
     await tester.pumpAndSettle();
     expect(find.text('يرجى استكمال الاسم والجنس وصفة مقدم العملية.'), findsOneWidget);
@@ -80,7 +83,8 @@ void main() {
     await pumpHome(tester);
     await tester.tap(find.text('شكوى').first);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('اختر الصفة'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -350));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('اختر الصفة'));
     await tester.pumpAndSettle();
     for (final role in ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى']) {
