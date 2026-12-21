@@ -33,4 +33,28 @@ void main() {
     expect(find.text('تقديم البلاغ دون الإفصاح عن الهوية'), findsOneWidget);
     expect(find.text('الشخص المشتكى ضده'), findsOneWidget);
   });
+
+  testWidgets('project name is required before continuing to operation details', (tester) async {
+    await tester.pumpWidget(const WasilApp());
+    await tester.tap(find.text('ابدأ الآن'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تقديم عملية جديدة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شكوى').first);
+    await tester.tap(find.text('متابعة'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'مقدم تجريبي');
+    await tester.tap(find.text('ذكر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ذكر').last);
+    await tester.tap(find.text('صفة مقدم العملية').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('مستفيد').last);
+    await tester.enterText(find.byType(TextField).at(1), '777123456');
+    await tester.tap(find.text('متابعة إلى بيانات العملية'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اسم المشروع حقل إلزامي.'), findsOneWidget);
+  });
 }
