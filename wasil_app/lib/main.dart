@@ -208,7 +208,10 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
         if (projectName.text.trim().isEmpty) {
           _info(context, 'اسم المشروع حقل إلزامي.'); return;
         }
-        _info(context, 'تم التحقق من اسم المشروع. لا يمكن اعتماد الموقع أو إرسال العملية قبل ربط المرجع الجغرافي.');
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DetailsScreen(
+          kind: widget.kind, anonymous: widget.anonymous, name: widget.name, phone: widget.phone,
+          email: widget.email, against: widget.against, projectNumber: projectNumber.text.trim(),
+          projectName: projectName.text.trim())));
       }, style: _button(), child: const Text('متابعة إلى تفاصيل العملية')),
       const SizedBox(height: 8),
       const Text('لا يتم إرسال أو حفظ بيانات فعلية في هذه النسخة التجريبية.',
@@ -228,8 +231,8 @@ class _ReferenceUnavailableField extends StatelessWidget {
 
 class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
-    required this.phone, required this.email, required this.against});
-  final OpKind kind; final bool anonymous; final String name, phone, email, against;
+    required this.phone, required this.email, required this.against, required this.projectNumber, required this.projectName});
+  final OpKind kind; final bool anonymous; final String name, phone, email, against, projectNumber, projectName;
   @override State<DetailsScreen> createState() => _DetailsScreenState();
 }
 class _DetailsScreenState extends State<DetailsScreen> {
@@ -245,11 +248,14 @@ class _DetailsScreenState extends State<DetailsScreen> {
     const SizedBox(height: 13), const _Label('بيانات إضافية'),
     TextField(controller: additional, minLines: 3, maxLines: 6, decoration: const InputDecoration(hintText: 'معلومات إضافية (اختياري)')),
     const SizedBox(height: 16),
-    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('بيانات الموقع والمشروع', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
-      SizedBox(height: 7),
-      Text('ستظهر قوائم المحافظة والمديرية والعزلة والقرية/الحي، ثم المشاريع المطابقة للموقع، بعد ربط مرجع CHM-SFD. لا نستخدم حالياً قوائم جغرافية تجريبية قد تؤدي إلى اختيار موقع خاطئ.',
-        style: TextStyle(color: muted, height: 1.6)),
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('بيانات المشروع', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
+      const SizedBox(height: 7),
+      Text('اسم المشروع: ${widget.projectName}', style: const TextStyle(color: ink)),
+      if (widget.projectNumber.isNotEmpty) Text('رقم المشروع: ${widget.projectNumber}', style: const TextStyle(color: ink)),
+      const SizedBox(height: 5),
+      const Text('لم يتم اعتماد الموقع الجغرافي بعد؛ يلزم ربط المرجع المركزي قبل الإرسال.',
+        style: TextStyle(color: muted, height: 1.5)),
     ])),
     const SizedBox(height: 13),
     const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
