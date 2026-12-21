@@ -31,7 +31,9 @@ test('bearer token is required',async()=>{const r=await req('GET','/api/v1/refer
 
 test('review queue shows newly received intake and supports return with reason',async()=>{
  const created=await createReport('review-return-key-0001');assert.equal(created.status,202);assert.equal(created.data.status,'received');
- const queue=await req('GET','/api/v1/review/operations?status=received');assert.ok(queue.data.items.some(x=>x.intakeId===created.data.intakeId));
+ const queue=await req('GET','/api/v1/review/operations?status=received');
+ const queued=queue.data.items.find(x=>x.intakeId===created.data.intakeId);
+ assert.ok(queued);assert.equal(queued.receiptNumber,created.data.receiptNumber);
  const missingReason=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'return_for_completion',reason:'no'}});
  assert.equal(missingReason.status,422);assert.equal(missingReason.data.error,'review_reason_required');
  const returned=await req('POST','/api/v1/review/operations/'+created.data.intakeId,{body:{action:'return_for_completion',reason:'يرجى استكمال بيانات الموقع'}});
