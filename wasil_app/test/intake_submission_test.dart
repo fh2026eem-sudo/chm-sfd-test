@@ -52,4 +52,53 @@ void main() {
     expect(json.containsKey('submitter'), isFalse);
     expect(json['project_name'], 'مشروع تجريبي');
   });
+  test('anonymous serialization omits every identity and contact field', () {
+    final submission = IntakeSubmission(
+      operationType: IntakeOperationType.report,
+      anonymous: true,
+      submitterName: 'يجب ألا يظهر',
+      gender: 'ذكر',
+      submitterRole: 'مستفيد',
+      phone: '770000000',
+      extraPhone: '711111111',
+      email: 'private@example.test',
+      projectName: 'مشروع تجريبي',
+      subject: 'موضوع',
+      summary: 'ملخص',
+      attachments: const [IntakeAttachment(name: 'a.pdf', sizeBytes: 1, extension: 'pdf', localPath: null)],
+    );
+    final json = submission.toJson();
+    expect(json.containsKey('submitter'), isFalse);
+    expect(json.containsKey('phone'), isFalse);
+    expect(json.containsKey('email'), isFalse);
+    expect(json.containsKey('extra_phone'), isFalse);
+  });
+
+  test('project number remains optional while project name is mandatory', () {
+    final valid = sample().toJson();
+    expect(valid.containsKey('project_number'), isFalse);
+    final invalid = IntakeSubmission(
+      operationType: IntakeOperationType.report,
+      anonymous: true,
+      projectName: ' ',
+      subject: 'موضوع',
+      summary: 'ملخص',
+      attachments: const [IntakeAttachment(name: 'a.pdf', sizeBytes: 1, extension: 'pdf', localPath: null)],
+    );
+    expect(() => validateIntakeSubmission(invalid), throwsA(isA<IntakeValidationException>()));
+  });
+
+  test('idempotency key is serialized when supplied', () {
+    final submission = IntakeSubmission(
+      operationType: IntakeOperationType.report,
+      anonymous: true,
+      projectName: 'مشروع',
+      subject: 'موضوع',
+      summary: 'ملخص',
+      attachments: const [IntakeAttachment(name: 'a.pdf', sizeBytes: 1, extension: 'pdf', localPath: null)],
+      idempotencyKey: 'test-key-001',
+    );
+    expect(submission.toJson()['idempotency_key'], 'test-key-001');
+  });
+
 }
