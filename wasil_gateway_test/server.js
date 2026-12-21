@@ -2,7 +2,7 @@
 'use strict';
 const http=require('node:http'),crypto=require('node:crypto');
 const PORT=Number(process.env.PORT||8787),TOKEN=process.env.WASIL_TEST_TOKEN||'wasil-test-token',MAX=10*1024*1024;
-const operations=new Map(),keys=new Map(),attachments=new Map();
+const operations=new Map(),keys=new Map(),attachments=new Map(),audit=[];
 const types=[['complaint','شكوى'],['report','بلاغ'],['request','طلب'],['inquiry','استفسار'],['suggestion','مقترح'],['compliment','إطراء']].map(([id,name])=>({id,name}));
 const gov=[{id:'gov-test-01',name:'محافظة اختبارية'}],dist=[{id:'dist-test-01',governorateId:'gov-test-01',name:'مديرية اختبارية'}],sub=[{id:'sub-test-01',districtId:'dist-test-01',name:'عزلة اختبارية'}],vil=[{id:'vil-test-01',subdistrictId:'sub-test-01',name:'قرية اختبارية'}];
 const projects=[{id:'prj-test-01',projectNumber:'TEST-001',name:'مشروع اصطناعي للاختبار',status:'active',districtId:'dist-test-01',subdistrictId:'sub-test-01',villageId:'vil-test-01'}];
@@ -39,6 +39,25 @@ const server=http.createServer(async(req,res)=>{try{
   const allowedTypes={pdf:['application/pdf'],png:['image/png'],jpg:['image/jpeg'],jpeg:['image/jpeg'],doc:['application/msword'],docx:['application/vnd.openxmlformats-officedocument.wordprocessingml.document']};if(!allowedTypes[ext]||!allowedTypes[ext].includes(mediaType))return send(res,415,{error:'unsupported_file_type'});if(bytes>MAX)return send(res,413,{error:'file_too_large'});
   const id='att_'+crypto.randomUUID();attachments.set(id,{status:'accepted_test_only',fileName,mediaType,bytes});return send(res,202,{attachmentId:id,status:'accepted_test_only',fileName,mediaType,notice:'test-only acceptance; no malware scanner or content inspection is connected'});
  }
+ if(req.method==='GET'&&u.pathname==='/api/v1/review/operations'){
+  const status=u.searchParams.get('status');
+  const items=[...operations.values()].filter(x=>!status||x.status===status).map(({attachmentIds,...x})=>({...x,attachmentCount:attachmentIds.length}));
+  return send(res,200,{items,total:items.length,environment:'isolated-test'});
+ }
+ const reviewMatch=u.pathname.match(/^\/api\/v1\/review\/operations\/([^/]+)$/);
+ if(req.method==='POST'&&reviewMatch){
+  const item=operations.get(reviewMatch[1]);if(!item)return send(res,404,{error:'intake_not_found'});
+  const p=await json(req),action=p.action,reason=String(p.reason||'').trim();
+  const transitions={return_for_completion:'returned_for_completion',reject:'rejected',approve_test_transfer:'approved_for_test_transfer'};
+  if(!transitions[action])return send(res,422,{error:'invalid_review_action'});
+  if(['return_for_completion','reject'].includes(action)&&reason.length<5)return send(res,422,{error:'review_reason_required'});
+  if(item.status!=='received'&&item.status!=='returned_for_completion')return send(res,409,{error:'intake_not_reviewable'});
+  const previousStatus=item.status,now=new Date().toISOString(),next=transitions[action];
+  item.status=next;item.reviewReason=reason||null;item.reviewedAt=now;
+  const event={intakeId:item.intakeId,action,previousStatus,status:next,reason:reason||null,at:now};
+  audit.push(event);return send(res,200,{intakeId:item.intakeId,status:next,reviewedAt:now,notice:action==='approve_test_transfer'?'approved in isolated test only; no CHM-SFD transfer occurred':'test review action recorded'});
+ }
+ if(req.method==='GET'&&u.pathname==='/api/v1/review/audit')return send(res,200,{items:audit,environment:'isolated-test'});
  if(req.method==='POST'&&u.pathname==='/api/v1/intake/operations'){
   const key=req.headers['idempotency-key'];if(!key||key.length<16||key.length>128)return send(res,400,{error:'valid_idempotency_key_required'});
   const p=await json(req),fingerprint=crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex');
