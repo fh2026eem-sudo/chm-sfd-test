@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 
 void main() => runApp(const WasilApp());
 const navy = Color(0xFF10234F), blue = Color(0xFF1687B8), ink = Color(0xFF273449), muted = Color(0xFF68758A);
@@ -237,10 +238,32 @@ class DetailsScreen extends StatefulWidget {
 }
 class _DetailsScreenState extends State<DetailsScreen> {
   final subject = TextEditingController(), summary = TextEditingController(), additional = TextEditingController();
+  final List<PlatformFile> attachments = [];
+  bool picking = false;
   @override void dispose() { subject.dispose(); summary.dispose(); additional.dispose(); super.dispose(); }
+
+  Future<void> pickAttachments() async {
+    setState(() => picking = true);
+    try {
+      final result = await FilePicker.platform.pickFiles(allowMultiple: true, withData: false);
+      if (result != null && mounted) {
+        setState(() {
+          for (final file in result.files) {
+            if (!attachments.any((item) => item.name == file.name && item.size == file.size)) {
+              attachments.add(file);
+            }
+          }
+        });
+      }
+    } catch (_) {
+      if (mounted) _info(context, 'تعذر فتح منتقي الملفات. حاول مرة أخرى.');
+    } finally {
+      if (mounted) setState(() => picking = false);
+    }
+  }
   @override
   Widget build(BuildContext context) => Scaffold(appBar: _bar('بيانات العملية'), body: ListView(padding: const EdgeInsets.all(20), children: [
-    _StepTitle(step: 3, title: 'موضوع ' + widget.kind.label, subtitle: 'اكتب عنواناً واضحاً وملخصاً يشرح العملية.'),
+    _StepTitle(step: 4, title: 'موضوع ' + widget.kind.label, subtitle: 'اكتب عنواناً واضحاً وملخصاً يشرح العملية.'),
     const SizedBox(height: 16), const _Label('الموضوع', requiredField: true),
     TextField(controller: subject, decoration: const InputDecoration(hintText: 'اكتب موضوع العملية')),
     const SizedBox(height: 13), const _Label('ملخص العملية/الشكوى', requiredField: true),
@@ -258,24 +281,118 @@ class _DetailsScreenState extends State<DetailsScreen> {
         style: TextStyle(color: muted, height: 1.5)),
     ])),
     const SizedBox(height: 13),
-    const _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('تحميل المرفقات', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
-      SizedBox(height: 7),
-      Text('إرفاق ملف واحد على الأقل إلزامي. خدمة رفع الملفات والفحص لم تُربط بعد؛ لذلك لا يمكن إتمام الإرسال في هذه النسخة الأولية.',
+    _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('تحميل المرفقات', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
+      const SizedBox(height: 7),
+      const Text('إرفاق ملف واحد على الأقل إلزامي. اختر الملفات من جهازك؛ الاختيار محلي فقط ولا يرفعها إلى الخادم بعد.',
         style: TextStyle(color: muted, height: 1.6)),
-      SizedBox(height: 9),
-      Row(children: [Icon(Icons.attach_file, color: blue), SizedBox(width: 7),
-        Expanded(child: Text('رفع المرفقات سيُفعّل بعد تجهيز خدمة التخزين الآمن.', style: TextStyle(color: ink)))]),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: picking ? null : pickAttachments,
+        icon: picking ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.attach_file),
+        label: Text(picking ? 'جارٍ فتح الملفات...' : 'اختيار المرفقات'),
+      ),
+      if (attachments.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        ...attachments.map((file) => ListTile(
+          dense: true, contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.insert_drive_file_outlined, color: blue),
+          title: Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text('${(file.size / 1024).toStringAsFixed(1)} كيلوبايت'),
+          trailing: IconButton(
+            tooltip: 'إزالة المرفق',
+            onPressed: () => setState(() => attachments.remove(file)),
+            icon: const Icon(Icons.close),
+          ),
+        )),
+      ] else
+        const Padding(padding: EdgeInsets.only(top: 8), child: Text('لم يتم اختيار أي مرفق بعد.', style: TextStyle(color: muted))),
     ])),
     const SizedBox(height: 18),
     FilledButton(onPressed: () {
       if (subject.text.trim().isEmpty || summary.text.trim().isEmpty) { _info(context, 'يرجى إدخال الموضوع وملخص العملية.'); return; }
-      _info(context, 'تم التحقق من حقلي الموضوع والملخص في المعاينة فقط. لم يتم إرسال بيانات إلى CHM-SFD.');
-    }, style: _button(), child: const Text('التحقق من البيانات')),
+      if (attachments.isEmpty) { _info(context, 'إرفاق ملف واحد على الأقل إلزامي.'); return; }
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ReviewScreen(
+        kind: widget.kind, anonymous: widget.anonymous, name: widget.name, phone: widget.phone,
+        email: widget.email, against: widget.against, projectNumber: widget.projectNumber,
+        projectName: widget.projectName, subject: subject.text.trim(), summary: summary.text.trim(),
+        additional: additional.text.trim(), attachments: List<PlatformFile>.unmodifiable(attachments))));
+    }, style: _button(), child: const Text('مراجعة البيانات قبل الإرسال')),
     const SizedBox(height: 8),
     const Text('هذه شاشة تصميم واختبار؛ لا يتم حفظ أو إرسال بيانات فعلية.', textAlign: TextAlign.center,
       style: TextStyle(color: muted, fontSize: 12)),
   ]));
+
+class ReviewScreen extends StatelessWidget {
+  const ReviewScreen({super.key, required this.kind, required this.anonymous, required this.name,
+    required this.phone, required this.email, required this.against, required this.projectNumber,
+    required this.projectName, required this.subject, required this.summary, required this.additional,
+    required this.attachments});
+  final OpKind kind;
+  final bool anonymous;
+  final String name, phone, email, against, projectNumber, projectName, subject, summary, additional;
+  final List<PlatformFile> attachments;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _bar('مراجعة العملية'),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      const _StepTitle(step: 5, title: 'راجع بياناتك', subtitle: 'تأكد من صحة المعلومات والمرفقات قبل الإرسال.'),
+      const SizedBox(height: 16),
+      _ReviewSection(title: 'نوع العملية', rows: {'النوع': kind.label}),
+      _ReviewSection(title: 'مقدم العملية', rows: {
+        'طريقة التقديم': anonymous ? 'بلاغ دون الإفصاح عن الهوية' : 'ببيانات مقدم العملية',
+        if (!anonymous && name.isNotEmpty) 'الاسم': name,
+        if (!anonymous && phone.isNotEmpty) 'الهاتف': phone,
+        if (!anonymous && email.isNotEmpty) 'البريد الإلكتروني': email,
+        if (against.isNotEmpty) 'الشخص المشتكى ضده': against,
+      }),
+      _ReviewSection(title: 'بيانات المشروع', rows: {
+        'اسم المشروع': projectName,
+        if (projectNumber.isNotEmpty) 'رقم المشروع': projectNumber,
+        'الموقع': 'بانتظار ربط المرجع الجغرافي',
+      }),
+      _ReviewSection(title: 'تفاصيل العملية', rows: {
+        'الموضوع': subject,
+        'الملخص': summary,
+        if (additional.isNotEmpty) 'بيانات إضافية': additional,
+      }),
+      _ReviewSection(title: 'المرفقات المختارة', rows: {
+        'عدد الملفات': '${attachments.length}',
+        'الأسماء': attachments.map((f) => f.name).join('، '),
+      }),
+      const SizedBox(height: 12),
+      const _Panel(child: Text(
+        'هذه مراجعة محلية فقط. لا يمكن إرسال العملية بعد؛ إذ لم تُربط بعد خدمة المواقع ولا خدمة رفع وفحص المرفقات ولا واجهة استقبال CHM-SFD الاختبارية.',
+        style: TextStyle(color: ink, height: 1.7))),
+      const SizedBox(height: 18),
+      FilledButton(onPressed: () => _info(context, 'لم يتم الإرسال. ستُفعّل هذه الخطوة بعد ربط خدمات الاختبار والتحقق من المرفقات.'),
+        style: _button(), child: const Text('الإرسال غير متاح حالياً')),
+    ]),
+  );
+}
+
+class _ReviewSection extends StatelessWidget {
+  const _ReviewSection({required this.title, required this.rows});
+  final String title;
+  final Map<String, String> rows;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 16)),
+      const SizedBox(height: 8),
+      ...rows.entries.map((entry) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(entry.key, style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 2),
+          Text(entry.value, style: const TextStyle(color: ink, height: 1.5)),
+        ]),
+      )),
+    ])),
+  );
+}
 
 PreferredSizeWidget _bar(String title) => AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
   backgroundColor: Colors.white, foregroundColor: navy, elevation: 0);
