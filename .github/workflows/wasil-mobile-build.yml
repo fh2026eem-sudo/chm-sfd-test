@@ -24,6 +24,8 @@ jobs:
           channel: stable
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Generate Android and iOS platform scaffolding
         run: flutter create --platforms=android,ios --org org.sfd.wasil .
       - name: Configure Android API 36 for current Flutter plugins
