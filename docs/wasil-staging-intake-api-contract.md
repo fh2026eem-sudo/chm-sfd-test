@@ -18,16 +18,19 @@ The test deployment must use a separate host, database/schema, object-storage bu
 
 ## 3. Reference data
 
-- `GET /api/v1/reference/operation-types`
-- `GET /api/v1/reference/submitter-roles`
-- `GET /api/v1/reference/locations?parent_id={id}`
-- `GET /api/v1/reference/projects?district_id={id}&subdistrict_id={id}&village_id={id}`
+- `GET /api/v1/references/operation-types`
+- `GET /api/v1/references/submitter-roles`
+- `GET /api/v1/locations/governorates`
+- `GET /api/v1/locations/districts?governorateId={id}`
+- `GET /api/v1/locations/subdistricts?districtId={id}`
+- `GET /api/v1/locations/villages?subdistrictId={id}`
+- `GET /api/v1/projects?districtId={id}&subdistrictId={id}&villageId={id}`
 
 Project results must be filtered by the selected geographic scope and must exclude projects whose current central status is `completed` (مُنجز) where the business rules require that. The server must validate project/location consistency again at submission time; client filtering alone is not trusted.
 
 ## 4. Attachment upload
 
-- `POST /api/v1/intake/attachments` accepts multipart uploads and returns an opaque `attachment_id`.
+- `POST /api/v1/intake/attachments` accepts multipart uploads and returns an opaque `attachment_id` and an upload status such as `uploaded` or `verified`.
 - Allowed formats: PDF, JPG, JPEG, PNG, DOC, DOCX.
 - Maximum size: 10 MiB per file.
 - The server must inspect file signatures, scan files for malware, generate safe storage names, and reject executable or malformed content regardless of the client-side extension check.
