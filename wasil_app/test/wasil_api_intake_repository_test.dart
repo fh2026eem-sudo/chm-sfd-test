@@ -17,14 +17,14 @@ class _RecordingClient extends http.BaseClient {
       return _response(
         request,
         uploadStatus,
-        {'attachmentId': 'att-test-01', 'status': 'accepted_test_only'},
+        {'attachment_id': 'att-test-01', 'status': 'accepted_test_only'},
       );
     }
     return _response(request, 202, {
-      'intakeId': 'int-test-01',
-      'receiptNumber': 'WST-TEST-001',
+      'intake_id': 'int-test-01',
+      'reference_number': 'WST-TEST-001',
       'status': 'received',
-      'receivedAt': '2026-12-21T08:00:00.000Z',
+      'received_at': '2026-12-21T08:00:00.000Z',
     });
   }
 
@@ -89,14 +89,14 @@ void main() {
     final submit = client.requests.last as http.Request;
     expect(submit.headers['idempotency-key'], 'wasil-idempotency-test-0001');
     final payload = jsonDecode(submit.body) as Map<String, dynamic>;
-    expect(payload['operationTypeId'], 'report');
+    expect(payload['operationType'], 'report');
     expect(payload['anonymous'], isTrue);
-    expect(payload.containsKey('submitterName'), isFalse);
-    expect(payload.containsKey('genderId'), isFalse);
-    expect(payload.containsKey('complainantRoleId'), isFalse);
+    expect(payload.containsKey('submitter'), isFalse);
+    expect(payload['submitter'] == null, isFalse);
+    expect(payload.containsKey('submitterRole'), isFalse);
     expect(payload.containsKey('phone'), isFalse);
     expect(payload['attachmentIds'], ['att-test-01']);
-    expect(payload['location']['villageId'], 'village-1');
+    expect(payload['locationIds']['villageId'], 'village-1');
 
     expect(receipt.intakeId, 'int-test-01');
     expect(receipt.referenceNumber, 'WST-TEST-001');
