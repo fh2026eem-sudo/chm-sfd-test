@@ -1,0 +1,73 @@
+name: Wasil mobile build artifacts
+
+on:
+  push:
+    branches: [feature/wasil-hybrid-foundation]
+    paths:
+      - 'wasil_app/**'
+      - '.github/workflows/wasil-mobile-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wasil_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android and iOS platform scaffolding
+        run: flutter create --platforms=android,ios --org org.sfd.wasil .
+      - name: Set development launcher label
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          s = s.replace('android:label="wasil_app"', 'android:label="واصل"')
+          p.write_text(s)
+          PY
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Android debug APK
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasil-android-debug-apk
+          path: wasil_app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-simulator:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: wasil_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android and iOS platform scaffolding
+        run: flutter create --platforms=android,ios --org org.sfd.wasil .
+      - name: Set development display name
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string واصل" ios/Runner/Info.plist || /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName واصل" ios/Runner/Info.plist
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build iOS simulator app
+        run: flutter build ios --simulator --no-codesign
+      - name: Package iOS simulator app
+        run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app wasil-ios-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasil-ios-simulator-build
+          path: wasil_app/wasil-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 14
