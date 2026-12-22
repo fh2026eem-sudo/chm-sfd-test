@@ -69,14 +69,14 @@ class WasilApiIntakeRepository implements IntakeRepository {
     }
 
     final payload = <String, Object?>{
-      'operationTypeId': submission.operationType.name,
+      'operationType': submission.operationType.name,
       'anonymous': submission.anonymous,
       if (!submission.anonymous) ...{
         if (submission.submitterName != null) 'submitterName': submission.submitterName,
-        if (submission.gender != null) 'genderId': submission.gender,
-        if (submission.submitterRole != null) 'complainantRoleId': submission.submitterRole,
+        if (submission.gender != null) 'gender': submission.gender,
+        if (submission.submitterRole != null) 'submitterRole': submission.submitterRole,
         if (submission.phone != null) 'phone': submission.phone,
-        if (submission.extraPhone != null) 'secondaryPhone': submission.extraPhone,
+        if (submission.extraPhone != null) 'extraPhone': submission.extraPhone,
         if (submission.email != null) 'email': submission.email,
       },
       if (submission.personComplainedAgainst != null)
@@ -85,7 +85,7 @@ class WasilApiIntakeRepository implements IntakeRepository {
           submission.districtId != null &&
           submission.subdistrictId != null &&
           submission.villageId != null)
-        'location': {
+        'locationIds': {
           'governorateId': submission.governorateId,
           'districtId': submission.districtId,
           'subdistrictId': submission.subdistrictId,
@@ -117,10 +117,10 @@ class WasilApiIntakeRepository implements IntakeRepository {
     final data = _decodeObject(response.body);
     final statusValue = data['status'] as String? ?? 'received';
     return IntakeReceipt(
-      intakeId: _requiredString(data, 'intakeId'),
-      referenceNumber: _requiredString(data, 'receiptNumber'),
+      intakeId: _requiredString(data, 'intake_id'),
+      referenceNumber: _requiredString(data, 'reference_number'),
       status: _parseStatus(statusValue),
-      receivedAt: DateTime.parse(_requiredString(data, 'receivedAt')).toUtc(),
+      receivedAt: DateTime.parse(_requiredString(data, 'received_at')).toUtc(),
       isMock: false,
     );
   }
@@ -128,7 +128,7 @@ class WasilApiIntakeRepository implements IntakeRepository {
   Future<String> _uploadAttachment(IntakeAttachment attachment) async {
     final request = http.MultipartRequest(
       'POST',
-      config.baseUri.resolve('attachments'),
+      config.baseUri.resolve('intake/attachments'),
     )..headers.addAll(_headers);
 
     final mediaType = _mediaTypeFor(attachment.extension);
@@ -164,7 +164,7 @@ class WasilApiIntakeRepository implements IntakeRepository {
     if (!['uploaded', 'verified', 'accepted_test_only'].contains(status)) {
       throw WasilApiException('Attachment was not accepted by the API (status: $status).');
     }
-    return _requiredString(data, 'attachmentId');
+    return _requiredString(data, 'attachment_id');
   }
 
   Map<String, String> get _headers => {
