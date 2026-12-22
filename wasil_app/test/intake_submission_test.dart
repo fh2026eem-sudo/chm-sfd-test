@@ -101,4 +101,27 @@ void main() {
     expect(submission.toJson()['idempotency_key'], 'test-key-001');
   });
 
+  test('unsupported attachment extensions are rejected', () {
+    expect(
+      () => validateIntakeSubmission(sample(
+        attachments: const [
+          IntakeAttachment(name: 'script.exe', sizeBytes: 100, extension: 'exe', localPath: null),
+        ],
+      )),
+      throwsA(isA<IntakeValidationException>()),
+    );
+  });
+
+  test('duplicate attachments are rejected by normalized name and size', () {
+    expect(
+      () => validateIntakeSubmission(sample(
+        attachments: const [
+          IntakeAttachment(name: 'Evidence.pdf', sizeBytes: 100, extension: 'pdf', localPath: null),
+          IntakeAttachment(name: 'evidence.pdf', sizeBytes: 100, extension: 'pdf', localPath: null),
+        ],
+      )),
+      throwsA(isA<IntakeValidationException>()),
+    );
+  });
+
 }
