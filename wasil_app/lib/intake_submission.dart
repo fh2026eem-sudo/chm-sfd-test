@@ -165,7 +165,20 @@ void validateIntakeSubmission(IntakeSubmission submission) {
   if (submission.attachments.isEmpty) {
     throw const IntakeValidationException('At least one attachment is required.');
   }
+  const allowedExtensions = {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx'};
+  if (submission.attachments.any((a) => a.name.trim().isEmpty)) {
+    throw const IntakeValidationException('Attachment file name is required.');
+  }
+  if (submission.attachments.any((a) => !allowedExtensions.contains(a.extension.toLowerCase()))) {
+    throw const IntakeValidationException('Attachment type is not allowed.');
+  }
   if (submission.attachments.any((a) => a.sizeBytes <= 0 || a.sizeBytes > 10 * 1024 * 1024)) {
     throw const IntakeValidationException('Attachment size is invalid.');
+  }
+  final attachmentIdentities = submission.attachments
+      .map((a) => '${a.name.trim().toLowerCase()}::${a.sizeBytes}')
+      .toSet();
+  if (attachmentIdentities.length != submission.attachments.length) {
+    throw const IntakeValidationException('Duplicate attachments are not allowed.');
   }
 }
