@@ -49,3 +49,15 @@ flutter run
 ## الحالة
 
 الاختبارات الآلية على فرع `feature/wasil-hybrid-foundation` نجحت في تشغيلات GitHub Actions المشار إليها في `docs/wasil/implementation-status.md`. النجاح لا يعني الجاهزية التشغيلية أو الإنتاجية.
+
+
+## بناء حزم التطوير للهاتف
+
+أضيف مسار CI مستقل في `.github/workflows/wasil-mobile-build.yml`:
+
+- يبني Android debug APK لاختبار التثبيت والتشغيل.
+- يبني iOS Simulator app دون توقيع، للاختبار على المحاكي فقط.
+- يولد مجلدات Android وiOS أثناء CI لأن ملفات المنصتين الأصلية ليست محفوظة بعد في المستودع.
+- ينشر الناتجين ضمن Artifacts لتشغيل GitHub Actions لمدة 14 يوماً. افتح تشغيل **Wasil mobile build artifacts** ثم قسم Artifacts لتنزيل الملفات عند نجاح المهمتين.
+
+**تنبيه:** APK debug مخصص للاختبار وليس للنشر العام. ملف iOS للمحاكي لا يثبت على iPhone فعلي. لم يعتمد معرف التطبيق `org.sfd.wasil.wasil_app` كمعرف رسمي بعد، ولم تُجهز شهادات توقيع Android أو Apple. يلزم اعتماد معرفات النشر والشهادات وملفات provisioning قبل إصدار متجر.
