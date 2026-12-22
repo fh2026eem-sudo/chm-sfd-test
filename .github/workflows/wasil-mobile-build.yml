@@ -24,6 +24,27 @@ jobs:
           channel: stable
       - name: Generate Android and iOS platform scaffolding
         run: flutter create --platforms=android,ios --org org.sfd.wasil .
+      - name: Configure Android API 36 for current Flutter plugins
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = [Path('android/app/build.gradle.kts'), Path('android/app/build.gradle')]
+          for path in candidates:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              source, count_kts = re.subn(r'compileSdk\\s*=\\s*flutter\\.compileSdkVersion', 'compileSdk = 36', source)
+              source, count_groovy = re.subn(r'compileSdkVersion\\s+flutter\\.compileSdkVersion', 'compileSdkVersion 36', source)
+              if count_kts + count_groovy == 0:
+                  raise SystemExit(f'Could not locate Flutter compileSdk setting in {path}')
+              path.write_text(source)
+              break
+          else:
+              raise SystemExit('Generated Android app Gradle file was not found')
+          PY
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-36"
       - name: Set development launcher label
         run: |
           python3 - <<'PY'
