@@ -92,7 +92,6 @@ void main() {
     expect(payload['operationType'], 'report');
     expect(payload['anonymous'], isTrue);
     expect(payload.containsKey('submitter'), isFalse);
-    expect(payload['submitter'] == null, isFalse);
     expect(payload.containsKey('submitterRole'), isFalse);
     expect(payload.containsKey('phone'), isFalse);
     expect(payload['attachmentIds'], ['att-test-01']);
