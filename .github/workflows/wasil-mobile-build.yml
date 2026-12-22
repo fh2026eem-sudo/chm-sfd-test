@@ -34,8 +34,8 @@ jobs:
               if not path.exists():
                   continue
               source = path.read_text()
-              source, count_kts = re.subn(r'compileSdk\\s*=\\s*flutter\\.compileSdkVersion', 'compileSdk = 36', source)
-              source, count_groovy = re.subn(r'compileSdkVersion\\s+flutter\\.compileSdkVersion', 'compileSdkVersion 36', source)
+              source, count_kts = re.subn(r'compileSdk\s*=\s*flutter\.compileSdkVersion', 'compileSdk = 36', source)
+              source, count_groovy = re.subn(r'compileSdkVersion\s+flutter\.compileSdkVersion', 'compileSdkVersion 36', source)
               if count_kts + count_groovy == 0:
                   raise SystemExit(f'Could not locate Flutter compileSdk setting in {path}')
               path.write_text(source)
