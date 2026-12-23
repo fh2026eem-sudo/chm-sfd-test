@@ -28,24 +28,55 @@ jobs:
           packages: 'platform-tools'
       - name: Generate Android and iOS platform scaffolding
         run: flutter create --platforms=android,ios --org org.sfd.wasil .
-      - name: Configure Android API 36 for current Flutter plugins
+      - name: Configure Android API 36 for app and Flutter plugins
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-          candidates = [Path('android/app/build.gradle.kts'), Path('android/app/build.gradle')]
-          for path in candidates:
-              if not path.exists():
-                  continue
-              source = path.read_text()
-              source, count_kts = re.subn(r'compileSdk\s*=\s*flutter\.compileSdkVersion', 'compileSdk = 36', source)
-              source, count_groovy = re.subn(r'compileSdkVersion\s+flutter\.compileSdkVersion', 'compileSdkVersion 36', source)
-              if count_kts + count_groovy == 0:
-                  raise SystemExit(f'Could not locate Flutter compileSdk setting in {path}')
-              path.write_text(source)
-              break
-          else:
+
+          app_candidates = [Path('android/app/build.gradle.kts'), Path('android/app/build.gradle')]
+          app_file = next((p for p in app_candidates if p.exists()), None)
+          if app_file is None:
               raise SystemExit('Generated Android app Gradle file was not found')
+
+          app_source = app_file.read_text()
+          app_source, kts = re.subn(
+              r'compileSdk\\s*=\\s*flutter\\.compileSdkVersion',
+              'compileSdk = 36',
+              app_source,
+          )
+          app_source, groovy = re.subn(
+              r'compileSdkVersion\\s+flutter\\.compileSdkVersion',
+              'compileSdkVersion 36',
+              app_source,
+          )
+          if kts + groovy == 0 and not re.search(r'compileSdk(?:Version)?\\s*(?:=\\s*)?36', app_source):
+              raise SystemExit(f'Could not configure compileSdk 36 in {app_file}')
+          app_file.write_text(app_source)
+
+          # Flutter plugins are separate Gradle subprojects. Configure their
+          # generated Android build files too, not only the application module.
+          pub_cache = Path.home() / '.pub-cache' / 'hosted' / 'pub.dev'
+          patched = []
+          if pub_cache.exists():
+              for gradle_file in pub_cache.glob('*/android/build.gradle*'):
+                  source = gradle_file.read_text()
+                  updated, count_kts = re.subn(
+                      r'compileSdk\\s*=\\s*flutter\\.compileSdkVersion',
+                      'compileSdk = 36',
+                      source,
+                  )
+                  updated, count_groovy = re.subn(
+                      r'compileSdkVersion\\s+flutter\\.compileSdkVersion',
+                      'compileSdkVersion 36',
+                      updated,
+                  )
+                  if count_kts + count_groovy:
+                      gradle_file.write_text(updated)
+                      patched.append(str(gradle_file))
+          print(f'Configured app compileSdk 36; patched {len(patched)} Flutter plugin Gradle files.')
+          for path in patched:
+              print(path)
           PY
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-36"
