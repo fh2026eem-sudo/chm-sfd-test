@@ -21,12 +21,20 @@ class _ReferenceClient extends http.BaseClient {
     } else if (request.url.path.endsWith('/locations/villages')) {
       body = [{'id': 'vil-test-01', 'name': 'قرية اختبارية'}];
     } else if (request.url.path.endsWith('/projects')) {
-      body = [{
-        'id': 'prj-test-01',
-        'projectNumber': 'TEST-001',
-        'name': 'مشروع اصطناعي للاختبار',
-        'status': 'active',
-      }];
+      body = [
+        {
+          'id': 'prj-test-01',
+          'projectNumber': 'TEST-001',
+          'name': 'مشروع اصطناعي للاختبار',
+          'status': 'active',
+        },
+        {
+          'id': 'prj-completed-01',
+          'projectNumber': 'TEST-002',
+          'name': 'مشروع منجز للاختبار',
+          'status': 'completed',
+        },
+      ];
     } else {
       body = [{'id': 'report', 'name': 'بلاغ'}];
     }
