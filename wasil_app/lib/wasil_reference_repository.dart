@@ -92,11 +92,19 @@ class WasilReferenceRepository {
     if (decoded is! List) {
       throw const WasilApiException('The projects endpoint returned an invalid list.');
     }
-    return decoded.map((item) {
+    final projects = decoded.map((item) {
       if (item is! Map<String, dynamic>) {
         throw const WasilApiException('The projects endpoint returned an invalid item.');
       }
       return WasilProjectReference.fromJson(item);
+    });
+    // Defensive UI filtering; the API remains responsible for authoritative
+    // lifecycle and geographic validation at read and submission time.
+    return projects.where((project) {
+      final normalized = project.status.trim().toLowerCase();
+      return normalized != 'completed' &&
+          normalized != 'منجز' &&
+          normalized != 'مُنجز';
     }).toList(growable: false);
   }
 
