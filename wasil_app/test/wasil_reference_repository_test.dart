@@ -71,4 +71,25 @@ void main() {
       'villageId': 'vil-test-01',
     });
   });
+  test('loads operation types and hides completed projects defensively', () async {
+    final client = _ReferenceClient();
+    final repository = WasilReferenceRepository(
+      config: WasilApiConfig(
+        baseUri: Uri.parse('http://127.0.0.1:8787/api/v1/'),
+        bearerToken: 'test-token',
+        allowInsecureLocalhost: true,
+      ),
+      client: client,
+    );
+
+    expect((await repository.operationTypes()).single.id, 'report');
+    final projects = await repository.projects(
+      districtId: 'dist-test-01',
+      subdistrictId: 'sub-test-01',
+      villageId: 'vil-test-01',
+    );
+    expect(projects.map((project) => project.id), ['prj-test-01']);
+    expect(client.requested.first.path, '/api/v1/references/operation-types');
+  });
+
 }
