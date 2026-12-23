@@ -41,16 +41,16 @@ jobs:
 
           app_source = app_file.read_text()
           app_source, kts = re.subn(
-              r'compileSdk\\s*=\\s*flutter\\.compileSdkVersion',
+              r'compileSdk\s*=\s*flutter\.compileSdkVersion',
               'compileSdk = 36',
               app_source,
           )
           app_source, groovy = re.subn(
-              r'compileSdkVersion\\s+flutter\\.compileSdkVersion',
+              r'compileSdkVersion\s+flutter\.compileSdkVersion',
               'compileSdkVersion 36',
               app_source,
           )
-          if kts + groovy == 0 and not re.search(r'compileSdk(?:Version)?\\s*(?:=\\s*)?36', app_source):
+          if kts + groovy == 0 and not re.search(r'compileSdk(?:Version)?\s*(?:=\s*)?36', app_source):
               raise SystemExit(f'Could not configure compileSdk 36 in {app_file}')
           app_file.write_text(app_source)
 
@@ -62,12 +62,12 @@ jobs:
               for gradle_file in pub_cache.glob('*/android/build.gradle*'):
                   source = gradle_file.read_text()
                   updated, count_kts = re.subn(
-                      r'compileSdk\\s*=\\s*flutter\\.compileSdkVersion',
+                      r'compileSdk\s*=\s*flutter\.compileSdkVersion',
                       'compileSdk = 36',
                       source,
                   )
                   updated, count_groovy = re.subn(
-                      r'compileSdkVersion\\s+flutter\\.compileSdkVersion',
+                      r'compileSdkVersion\s+flutter\.compileSdkVersion',
                       'compileSdkVersion 36',
                       updated,
                   )
