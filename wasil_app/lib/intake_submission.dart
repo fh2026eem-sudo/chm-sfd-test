@@ -54,6 +54,10 @@ class IntakeSubmission {
     this.districtId,
     this.subdistrictId,
     this.villageId,
+    this.governorateName,
+    this.districtName,
+    this.subdistrictName,
+    this.villageName,
     this.idempotencyKey,
   });
 
@@ -70,6 +74,10 @@ class IntakeSubmission {
   final String? districtId;
   final String? subdistrictId;
   final String? villageId;
+  final String? governorateName;
+  final String? districtName;
+  final String? subdistrictName;
+  final String? villageName;
   final String? projectNumber;
   final String projectName;
   final String subject;
@@ -96,6 +104,10 @@ class IntakeSubmission {
     if (districtId != null) 'district_id': districtId,
     if (subdistrictId != null) 'subdistrict_id': subdistrictId,
     if (villageId != null) 'village_id': villageId,
+    if (governorateName?.isNotEmpty ?? false) 'governorate_name': governorateName,
+    if (districtName?.isNotEmpty ?? false) 'district_name': districtName,
+    if (subdistrictName?.isNotEmpty ?? false) 'subdistrict_name': subdistrictName,
+    if (villageName?.isNotEmpty ?? false) 'village_name': villageName,
     if (projectNumber != null && projectNumber!.isNotEmpty) 'project_number': projectNumber,
     'project_name': projectName,
     'subject': subject,
