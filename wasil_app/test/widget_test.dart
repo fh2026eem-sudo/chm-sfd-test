@@ -103,7 +103,7 @@ void main() {
     await tester.tap(teamEntry);
     await tester.pumpAndSettle();
     expect(find.text('نافذة فريق المشروع'), findsOneWidget);
-    expect(find.text('طلبات المخزون'), findsOneWidget);
+    expect(find.text('محاور فريق المشروع'), findsOneWidget);
   });
 
   testWidgets('location screen keeps all four geographic fields visible without API setup', (tester) async {
