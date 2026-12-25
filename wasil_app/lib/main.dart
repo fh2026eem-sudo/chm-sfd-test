@@ -350,6 +350,16 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
     }
   }
 
+  Future<void> _refreshReferences() async {
+    setState(() {
+      governorate = null; district = null; subdistrict = null; village = null;
+      districts = []; subdistricts = []; villages = []; projects = [];
+      selectedProject = null; referenceError = null;
+      projectNumber.clear(); projectName.clear();
+    });
+    await _loadGovernorates();
+  }
+
   Future<void> _loadDistricts(WasilReferenceItem value) async {
     setState(() {
       governorate = value; district = null; subdistrict = null; village = null;
@@ -434,6 +444,14 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
           'خدمة المراجع غير مفعّلة في هذه النسخة. لن نعرض خيارات جغرافية أو مشاريع افتراضية. عند اعتماد خادم الاختبار تُحمّل القوائم بالتسلسل من المرجع المركزي.',
           style: TextStyle(color: muted, height: 1.7)))
       else ...[
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            onPressed: loading ? null : _refreshReferences,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('تحديث بيانات المواقع'),
+          ),
+        ),
         if (referenceError != null)
           _Panel(child: Text(referenceError!, style: const TextStyle(color: Colors.red, height: 1.6))),
         if (loading) const LinearProgressIndicator(),
