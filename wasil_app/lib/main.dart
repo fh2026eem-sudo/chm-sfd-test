@@ -357,6 +357,8 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
   static const _apiToken = String.fromEnvironment('WASIL_API_TOKEN');
   static const _allowLocalHttp = bool.fromEnvironment('WASIL_ALLOW_INSECURE_LOCALHOST');
   final projectNumber = TextEditingController(), projectName = TextEditingController();
+  final governorateName = TextEditingController(), districtName = TextEditingController(),
+    subdistrictName = TextEditingController(), villageName = TextEditingController();
   late final WasilReferenceRepository? _repository;
   List<WasilReferenceItem> governorates = [], districts = [], subdistricts = [], villages = [];
   List<WasilProjectReference> projects = [];
@@ -390,6 +392,8 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
   void dispose() {
     projectNumber.dispose();
     projectName.dispose();
+    governorateName.dispose(); districtName.dispose();
+    subdistrictName.dispose(); villageName.dispose();
     _repository?.close();
     super.dispose();
   }
@@ -498,11 +502,22 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
     body: ListView(padding: const EdgeInsets.all(20), children: [
       const _StepTitle(step: 3, title: 'حدد موقع العملية', subtitle: 'تُستخدم بيانات الموقع لتصفية المشاريع وإظهار المشاريع المطابقة فقط.'),
       const SizedBox(height: 16),
-      if (_repository == null)
+      if (_repository == null) ...[
         const _Panel(child: Text(
-          'خدمة المراجع غير مفعّلة في هذه النسخة. لن نعرض خيارات جغرافية أو مشاريع افتراضية. عند اعتماد خادم الاختبار تُحمّل القوائم بالتسلسل من المرجع المركزي.',
-          style: TextStyle(color: muted, height: 1.7)))
-      else ...[
+          'بيانات الموقع مطلوبة. خدمة القوائم المرجعية المركزية غير مربوطة حالياً؛ لذلك أُظهرت حقول إدخال مؤقتة بدلاً من إخفاء بيانات الموقع. ستتحول إلى قوائم متتابعة قابلة للتحديث بعد إكمال مزامنة قاعدة المواقع.',
+          style: TextStyle(color: muted, height: 1.7))),
+        const _Label('المحافظة', requiredField: true),
+        TextField(controller: governorateName, decoration: const InputDecoration(hintText: 'أدخل اسم المحافظة')),
+        const SizedBox(height: 12),
+        const _Label('المديرية', requiredField: true),
+        TextField(controller: districtName, decoration: const InputDecoration(hintText: 'أدخل اسم المديرية')),
+        const SizedBox(height: 12),
+        const _Label('العزلة', requiredField: true),
+        TextField(controller: subdistrictName, decoration: const InputDecoration(hintText: 'أدخل اسم العزلة')),
+        const SizedBox(height: 12),
+        const _Label('القرية/الحي', requiredField: true),
+        TextField(controller: villageName, decoration: const InputDecoration(hintText: 'أدخل اسم القرية/الحي')),
+      ] else ...[
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton.icon(
@@ -564,6 +579,10 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
       const SizedBox(height: 20),
       FilledButton(onPressed: () {
         if (projectName.text.trim().isEmpty) { _info(context, 'اسم المشروع حقل إلزامي.'); return; }
+        if (_repository == null && [governorateName, districtName, subdistrictName, villageName]
+            .any((field) => field.text.trim().isEmpty)) {
+          _info(context, 'يرجى استكمال المحافظة والمديرية والعزلة والقرية/الحي.'); return;
+        }
         if (_repository != null && (governorate == null || district == null || subdistrict == null || village == null)) {
           _info(context, 'يرجى تحديد المحافظة والمديرية والعزلة والقرية/الحي من المرجع المركزي.'); return;
         }
@@ -573,6 +592,10 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
           extraPhone: widget.extraPhone, email: widget.email, against: widget.against,
           governorateId: governorate?.id, districtId: district?.id,
           subdistrictId: subdistrict?.id, villageId: village?.id,
+          governorateName: governorate?.name ?? governorateName.text.trim(),
+          districtName: district?.name ?? districtName.text.trim(),
+          subdistrictName: subdistrict?.name ?? subdistrictName.text.trim(),
+          villageName: village?.name ?? villageName.text.trim(),
           projectNumber: projectNumber.text.trim(), projectName: projectName.text.trim())));
       }, style: _button(), child: const Text('متابعة إلى تفاصيل العملية')),
       const SizedBox(height: 8),
