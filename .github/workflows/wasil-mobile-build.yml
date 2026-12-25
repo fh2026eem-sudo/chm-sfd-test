@@ -28,55 +28,50 @@ jobs:
           packages: 'platform-tools'
       - name: Generate Android and iOS platform scaffolding
         run: flutter create --platforms=android,ios --org org.sfd.wasil .
+      - name: Install dependencies
+        run: flutter pub get
       - name: Configure Android API 36 for app and Flutter plugins
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
 
+          def configure_gradle(path):
+              source = path.read_text()
+              updated, kts = re.subn(
+                  r'(?m)^(\s*compileSdk\s*=\s*)(?:flutter\.compileSdkVersion|\d+)\b',
+                  r'\g<1>36',
+                  source,
+              )
+              updated, groovy = re.subn(
+                  r'(?m)^(\s*compileSdkVersion\s+)(?:flutter\.compileSdkVersion|\d+)\b',
+                  r'\g<1>36',
+                  updated,
+              )
+              if kts + groovy:
+                  path.write_text(updated)
+              return kts + groovy
+
           app_candidates = [Path('android/app/build.gradle.kts'), Path('android/app/build.gradle')]
           app_file = next((p for p in app_candidates if p.exists()), None)
           if app_file is None:
               raise SystemExit('Generated Android app Gradle file was not found')
-
-          app_source = app_file.read_text()
-          app_source, kts = re.subn(
-              r'compileSdk\s*=\s*flutter\.compileSdkVersion',
-              'compileSdk = 36',
-              app_source,
-          )
-          app_source, groovy = re.subn(
-              r'compileSdkVersion\s+flutter\.compileSdkVersion',
-              'compileSdkVersion 36',
-              app_source,
-          )
-          if kts + groovy == 0 and not re.search(r'compileSdk(?:Version)?\s*(?:=\s*)?36', app_source):
+          if configure_gradle(app_file) == 0 and not re.search(r'compileSdk(?:Version)?\s*(?:=\s*)?36', app_file.read_text()):
               raise SystemExit(f'Could not configure compileSdk 36 in {app_file}')
-          app_file.write_text(app_source)
 
-          # Flutter plugins are separate Gradle subprojects. Configure their
-          # generated Android build files too, not only the application module.
+          # Resolve dependencies first, then patch plugin Gradle files including
+          # literal older SDK declarations such as compileSdk = 34.
           pub_cache = Path.home() / '.pub-cache' / 'hosted' / 'pub.dev'
           patched = []
           if pub_cache.exists():
               for gradle_file in pub_cache.glob('*/android/build.gradle*'):
-                  source = gradle_file.read_text()
-                  updated, count_kts = re.subn(
-                      r'compileSdk\s*=\s*flutter\.compileSdkVersion',
-                      'compileSdk = 36',
-                      source,
-                  )
-                  updated, count_groovy = re.subn(
-                      r'compileSdkVersion\s+flutter\.compileSdkVersion',
-                      'compileSdkVersion 36',
-                      updated,
-                  )
-                  if count_kts + count_groovy:
-                      gradle_file.write_text(updated)
+                  if configure_gradle(gradle_file):
                       patched.append(str(gradle_file))
-          print(f'Configured app compileSdk 36; patched {len(patched)} Flutter plugin Gradle files.')
+          print(f'Configured app compileSdk 36; patched {len(patched)} plugin Gradle files.')
           for path in patched:
               print(path)
+          if not patched:
+              raise SystemExit('No Flutter plugin Gradle files were patched; refusing an unverified Android build.')
           PY
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-36"
@@ -89,8 +84,6 @@ jobs:
           s = s.replace('android:label="wasil_app"', 'android:label="واصل"')
           p.write_text(s)
           PY
-      - name: Install dependencies
-        run: flutter pub get
       - name: Run Flutter tests
         run: flutter test --reporter expanded
       - name: Build Android debug APK
