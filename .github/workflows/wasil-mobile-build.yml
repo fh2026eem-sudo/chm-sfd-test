@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   android-debug-apk:
@@ -115,6 +117,35 @@ jobs:
           prerelease: true
           generate_release_notes: true
           files: wasil_app/build/app/outputs/flutter-apk/app-*-debug.apk
+
+
+  web-preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wasil_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Enable Flutter web platform
+        run: flutter create --platforms=web .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run Flutter tests
+        run: flutter test --reporter expanded
+      - name: Build Wasil web preview
+        run: flutter build web --release --base-href /chm-sfd-test/
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload web build
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: wasil_app/build/web
+      - name: Deploy Wasil web preview
+        id: deployment
+        uses: actions/deploy-pages@v4
 
 
   ios-simulator:
