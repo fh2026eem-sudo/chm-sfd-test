@@ -95,6 +95,29 @@ void main() {
     }
   });
 
+  testWidgets('home screen exposes the separate project team workspace', (tester) async {
+    await pumpHome(tester);
+    final teamEntry = find.text('دخول فريق المشروع');
+    expect(teamEntry, findsOneWidget);
+    await tester.ensureVisible(teamEntry);
+    await tester.tap(teamEntry);
+    await tester.pumpAndSettle();
+    expect(find.text('نافذة فريق المشروع'), findsOneWidget);
+    expect(find.text('طلبات المخزون'), findsOneWidget);
+  });
+
+  testWidgets('location screen keeps all four geographic fields visible without API setup', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: LocationProjectScreen(
+      kind: OpKind.complaint, anonymous: false, name: 'اختبار',
+      gender: 'ذكر', role: 'مستفيد', phone: '777777777',
+      extraPhone: '', email: '', against: '',
+    )));
+    await tester.pumpAndSettle();
+    for (final label in ['المحافظة', 'المديرية', 'العزلة', 'القرية/الحي']) {
+      expect(find.text(label), findsOneWidget);
+    }
+  });
+
   test('attachment policy accepts supported files within the size limit', () {
     expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'evidence.pdf', size: 1024)), isNull);
     expect(AttachmentPolicy.rejectionReason(PlatformFile(name: 'photo.JPG', size: 1024)), isNull);
