@@ -39,7 +39,7 @@ jobs:
           def configure_gradle(path):
               source = path.read_text()
               updated, kts = re.subn(
-                  r'(?m)^(\s*compileSdk\s*=\s*)(?:flutter\.compileSdkVersion|\d+)\b',
+                  r'(?m)^(\s*compileSdk\s*(?:=\s*)?)(?:flutter\.compileSdkVersion|\d+)\b',
                   r'\g<1>36',
                   source,
               )
@@ -74,7 +74,7 @@ jobs:
           for gradle_file in file_picker_files:
               configure_gradle(gradle_file)
               source = gradle_file.read_text()
-              if not re.search(r'compileSdk\s*=\s*36|compileSdkVersion\s+36', source):
+              if not re.search(r'compileSdk\s*(?:=\s*)?36|compileSdkVersion\s+36', source):
                   raise SystemExit(f'file_picker compileSdk is not 36: {gradle_file}')
               if str(gradle_file) not in patched:
                   patched.append(str(gradle_file))
