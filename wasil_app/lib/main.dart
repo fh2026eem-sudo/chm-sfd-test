@@ -65,12 +65,25 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: _bar('واصل'),
     body: ListView(padding: const EdgeInsets.all(20), children: [
-      const Text('كيف يمكننا مساعدتك؟',
-        style: TextStyle(color: navy, fontSize: 23, fontWeight: FontWeight.bold)),
+      const Text('بوابة واصل', style: TextStyle(color: navy, fontSize: 24, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      const Text('اختر مساحة الاستخدام المناسبة لك.', style: TextStyle(color: muted)),
+      const SizedBox(height: 16),
+      _ActionCard(icon: Icons.assignment_ind_outlined,
+        title: 'تقديم عملية للمستفيدين',
+        subtitle: 'الشكاوى والبلاغات والطلبات والاستفسارات والمقترحات والإطراءات',
+        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const TypeScreen()))),
+      _ActionCard(icon: Icons.groups_outlined,
+        title: 'دخول فريق المشروع',
+        subtitle: 'التقارير والمحاضر والمتابعة وطلبات المخزون – للأعضاء المخولين فقط',
+        onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const TeamPortalScreen()))),
+      const SizedBox(height: 18),
+      const Text('أنواع عمليات المستفيدين',
+        style: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.bold)),
       const SizedBox(height: 7),
       const Text('اختر نوع العملية التي ترغب في تقديمها.',
         style: TextStyle(color: muted)),
-      const SizedBox(height: 18),
+      const SizedBox(height: 14),
       GridView.count(
         crossAxisCount: 2,
         crossAxisSpacing: 10,
@@ -93,11 +106,7 @@ class HomeScreen extends StatelessWidget {
         title: 'متابعة عملية سابقة',
         subtitle: 'الاستعلام عن حالة عملية باستخدام رقمها المرجعي',
         onTap: () => _info(context, 'ستُفعّل المتابعة بعد اعتماد خدمة التحقق والربط.')),
-      _ActionCard(icon: Icons.groups_outlined,
-        title: 'نافذة فريق المشروع',
-        subtitle: 'مخصصة لأعضاء الفرق المخولين من خلال النظام المركزي',
-        onTap: () => Navigator.push(context,
-          MaterialPageRoute<void>(builder: (_) => const TeamPortalScreen()))),
+
     ]),
   );
 }
