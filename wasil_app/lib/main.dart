@@ -743,8 +743,8 @@ class ReviewScreen extends StatefulWidget {
     required this.email, required this.against, required this.projectNumber,
     required this.projectName, required this.subject, required this.summary, required this.additional,
     this.governorateId, this.districtId, this.subdistrictId, this.villageId,
-    required this.governorateName, required this.districtName,
-    required this.subdistrictName, required this.villageName,
+    this.governorateName = '', this.districtName = '',
+    this.subdistrictName = '', this.villageName = '',
     required this.attachments});
   final OpKind kind;
   final bool anonymous;
