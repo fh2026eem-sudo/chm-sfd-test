@@ -130,6 +130,8 @@ class WasilReferenceRepository {
       final response = await _client.get(uri, headers: {
         'authorization': 'Bearer ${config.bearerToken}',
         'accept': 'application/json',
+        'cache-control': 'no-cache, no-store, max-age=0',
+        'pragma': 'no-cache',
       }).timeout(config.timeout);
       if (response.statusCode != 200) {
         throw WasilApiException.fromResponse(response);
