@@ -96,7 +96,8 @@ class HomeScreen extends StatelessWidget {
       _ActionCard(icon: Icons.groups_outlined,
         title: 'نافذة فريق المشروع',
         subtitle: 'مخصصة لأعضاء الفرق المخولين من خلال النظام المركزي',
-        onTap: () => _info(context, 'ستُفعّل نافذة الفريق بعد تجهيز إدارة الصلاحيات.')),
+        onTap: () => Navigator.push(context,
+          MaterialPageRoute<void>(builder: (_) => const TeamPortalScreen())),
     ]),
   );
 }
@@ -150,6 +151,55 @@ extension OpKindLabel on OpKind {
     OpKind.complaint => Icons.report_problem_outlined, OpKind.report => Icons.campaign_outlined,
     OpKind.request => Icons.assignment_outlined, OpKind.inquiry => Icons.help_outline,
     OpKind.suggestion => Icons.lightbulb_outline, OpKind.compliment => Icons.thumb_up_alt_outlined};
+}
+
+
+/// Project team workspace. It never accepts or stores a local password;
+/// authorization must be supplied by the institutional identity provider.
+class TeamPortalScreen extends StatelessWidget {
+  const TeamPortalScreen({super.key});
+
+  static const modules = <(IconData, String, String)>[
+    (Icons.groups_outlined, 'الإدارة الميدانية', 'الحضور والغياب والأنشطة الميدانية'),
+    (Icons.campaign_outlined, 'تقارير التوعية', 'تقارير الجلسات والأنشطة التوعوية'),
+    (Icons.inventory_2_outlined, 'صناديق الشكاوى ومحاضر الفتح', 'توثيق فتح الصناديق والمحاضر والمرفقات'),
+    (Icons.assessment_outlined, 'المتابعة والتقييم', 'تقارير المتابعة ونتائج الزيارات'),
+    (Icons.inventory_outlined, 'طلبات المخزون', 'طلبات المواد والمستلزمات'),
+    (Icons.assignment_return_outlined, 'المدخلات المعادة', 'متابعة الملاحظات والاستكمالات'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: _bar('نافذة فريق المشروع'),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      const _StepTitle(step: 1, title: 'مساحة عمل فريق المشروع',
+        subtitle: 'نافذة مستقلة عن تقديم المستفيدين، مخصصة لأعضاء الفرق المخولين.'),
+      const SizedBox(height: 14),
+      _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('تسجيل الدخول المؤسسي', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 17)),
+        const SizedBox(height: 7),
+        const Text('يُمنح الوصول فقط بعد التحقق المؤسسي وتخصيص مشروع ومحاور ومدة صلاحية من مسؤول النظام. لا تُستخدم كلمات مرور محلية داخل التطبيق.',
+          style: TextStyle(color: muted, height: 1.6)),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: () => _info(context, 'التحقق المؤسسي لم يُربط بعد. لم يتم إرسال أو حفظ أي بيانات دخول. يلزم تفعيل مزود الهوية وخدمة team/session في خادم الاختبار.'),
+          style: _button(), icon: const Icon(Icons.lock_outline),
+          label: const Text('التحقق المؤسسي (بانتظار الربط)'),
+        ),
+      ])),
+      const SizedBox(height: 18),
+      const Text('محاور فريق المشروع', style: TextStyle(color: navy, fontSize: 19, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      ...modules.map((module) => Padding(
+        padding: const EdgeInsets.only(bottom: 9),
+        child: _ActionCard(icon: module.$1, title: module.$2, subtitle: module.$3,
+          onTap: () => _info(context, 'هذا المحور يتطلب جلسة مؤسسية نشطة وصلاحية مخصصة للمشروع. لم يتم تفعيل الإدخال أو الحفظ قبل اعتماد التحقق من الخادم.')),
+      )),
+      const SizedBox(height: 8),
+      const _Panel(child: Text('ضوابط الوصول: المشاريع والصلاحيات والمدة تُحمّل من الخادم فقط. تنتهي الصلاحية تلقائياً عند إنجاز المشروع أو انتهاء التكليف. تُرسل المدخلات إلى CHM-SFD للمراجعة، ولا تُرحّل تلقائياً إلى السجلات الرسمية.',
+        style: TextStyle(color: ink, height: 1.7))),
+    ]),
+  );
 }
 
 class TypeScreen extends StatefulWidget {
