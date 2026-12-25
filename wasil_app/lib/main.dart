@@ -624,11 +624,14 @@ class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key, required this.kind, required this.anonymous, required this.name,
     required this.gender, required this.role, required this.phone, required this.extraPhone,
     required this.email, required this.against, required this.projectNumber, required this.projectName,
-    this.governorateId, this.districtId, this.subdistrictId, this.villageId});
+    this.governorateId, this.districtId, this.subdistrictId, this.villageId,
+    required this.governorateName, required this.districtName,
+    required this.subdistrictName, required this.villageName});
   final OpKind kind; final bool anonymous;
   final String name, phone, extraPhone, email, against, projectNumber, projectName;
   final String? gender, role;
   final String? governorateId, districtId, subdistrictId, villageId;
+  final String governorateName, districtName, subdistrictName, villageName;
   @override State<DetailsScreen> createState() => _DetailsScreenState();
 }
 class _DetailsScreenState extends State<DetailsScreen> {
@@ -809,6 +812,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
         districtId: widget.districtId,
         subdistrictId: widget.subdistrictId,
         villageId: widget.villageId,
+        governorateName: widget.governorateName,
+        districtName: widget.districtName,
+        subdistrictName: widget.subdistrictName,
+        villageName: widget.villageName,
         projectNumber: widget.projectNumber,
         projectName: widget.projectName,
         subject: widget.subject,
