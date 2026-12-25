@@ -67,6 +67,18 @@ jobs:
               for gradle_file in pub_cache.glob('*/android/build.gradle*'):
                   if configure_gradle(gradle_file):
                       patched.append(str(gradle_file))
+
+          file_picker_files = list(pub_cache.glob('file_picker-*/android/build.gradle*'))
+          if not file_picker_files:
+              raise SystemExit('Resolved file_picker Android Gradle file was not found')
+          for gradle_file in file_picker_files:
+              configure_gradle(gradle_file)
+              source = gradle_file.read_text()
+              if not re.search(r'compileSdk\s*=\s*36|compileSdkVersion\s+36', source):
+                  raise SystemExit(f'file_picker compileSdk is not 36: {gradle_file}')
+              if str(gradle_file) not in patched:
+                  patched.append(str(gradle_file))
+
           print(f'Configured app compileSdk 36; patched {len(patched)} plugin Gradle files.')
           for path in patched:
               print(path)
