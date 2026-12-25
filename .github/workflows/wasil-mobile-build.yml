@@ -139,6 +139,8 @@ jobs:
         run: flutter build web --release --base-href /chm-sfd-test/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload web build
         uses: actions/upload-pages-artifact@v3
         with:
