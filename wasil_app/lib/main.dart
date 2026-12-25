@@ -97,7 +97,7 @@ class HomeScreen extends StatelessWidget {
         title: 'نافذة فريق المشروع',
         subtitle: 'مخصصة لأعضاء الفرق المخولين من خلال النظام المركزي',
         onTap: () => Navigator.push(context,
-          MaterialPageRoute<void>(builder: (_) => const TeamPortalScreen())),
+          MaterialPageRoute<void>(builder: (_) => const TeamPortalScreen()))),
     ]),
   );
 }
