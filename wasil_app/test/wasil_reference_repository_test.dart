@@ -7,10 +7,12 @@ import 'package:wasil_app/wasil_reference_repository.dart';
 
 class _ReferenceClient extends http.BaseClient {
   final List<Uri> requested = [];
+  final List<Map<String, String>> requestedHeaders = [];
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     requested.add(request.url);
+    requestedHeaders.add(Map<String, String>.from(request.headers));
     Object body;
     if (request.url.path.endsWith('/locations/governorates')) {
       body = [{'id': 'gov-test-01', 'name': 'محافظة اختبارية'}];
@@ -59,6 +61,7 @@ void main() {
     );
 
     expect((await repository.governorates()).single.id, 'gov-test-01');
+    expect(client.requestedHeaders.first['cache-control'], contains('no-store'));
     expect((await repository.districts('gov-test-01')).single.id, 'dist-test-01');
     expect((await repository.subdistricts('dist-test-01')).single.id, 'sub-test-01');
     expect((await repository.villages('sub-test-01')).single.id, 'vil-test-01');
