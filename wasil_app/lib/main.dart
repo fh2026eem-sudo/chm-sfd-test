@@ -683,8 +683,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
       Text('اسم المشروع: ${widget.projectName}', style: const TextStyle(color: ink)),
       if (widget.projectNumber.isNotEmpty) Text('رقم المشروع: ${widget.projectNumber}', style: const TextStyle(color: ink)),
       const SizedBox(height: 5),
-      Text(widget.governorateId == null ? 'لم يتم تحديد موقع مرجعي.' : 'تم إرفاق معرفات الموقع المرجعية بالعملية.',
-        style: const TextStyle(color: muted, height: 1.5)),
+      Text('المحافظة: ${widget.governorateName}', style: const TextStyle(color: ink)),
+      Text('المديرية: ${widget.districtName}', style: const TextStyle(color: ink)),
+      Text('العزلة: ${widget.subdistrictName}', style: const TextStyle(color: ink)),
+      Text('القرية/الحي: ${widget.villageName}', style: const TextStyle(color: ink)),
     ])),
     const SizedBox(height: 13),
     _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -724,6 +726,8 @@ class _DetailsScreenState extends State<DetailsScreen> {
         extraPhone: widget.extraPhone, email: widget.email, against: widget.against,
         projectNumber: widget.projectNumber, governorateId: widget.governorateId,
         districtId: widget.districtId, subdistrictId: widget.subdistrictId, villageId: widget.villageId,
+        governorateName: widget.governorateName, districtName: widget.districtName,
+        subdistrictName: widget.subdistrictName, villageName: widget.villageName,
         projectName: widget.projectName, subject: subject.text.trim(), summary: summary.text.trim(),
         additional: additional.text.trim(), attachments: List<PlatformFile>.unmodifiable(attachments))));
     }, style: _button(), child: const Text('مراجعة البيانات قبل الإرسال')),
@@ -739,12 +743,15 @@ class ReviewScreen extends StatefulWidget {
     required this.email, required this.against, required this.projectNumber,
     required this.projectName, required this.subject, required this.summary, required this.additional,
     this.governorateId, this.districtId, this.subdistrictId, this.villageId,
+    required this.governorateName, required this.districtName,
+    required this.subdistrictName, required this.villageName,
     required this.attachments});
   final OpKind kind;
   final bool anonymous;
   final String name, phone, extraPhone, email, against, projectNumber, projectName, subject, summary, additional;
   final String? gender, role;
   final String? governorateId, districtId, subdistrictId, villageId;
+  final String governorateName, districtName, subdistrictName, villageName;
   final List<PlatformFile> attachments;
 
   @override State<ReviewScreen> createState() => _ReviewScreenState();
