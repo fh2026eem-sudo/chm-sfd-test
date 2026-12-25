@@ -1,0 +1,124 @@
+-- Run with psql from the directory containing wasil_locations_catalog.csv.
+-- Example:
+--   psql "$WASIL_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/import_wasil_locations.psql
+-- TEST DATABASE ONLY. Review/backup the target before running.
+\set ON_ERROR_STOP on
+
+BEGIN;
+
+CREATE TEMP TABLE _wasil_location_import (
+  location_id text NOT NULL,
+  parent_location_id text,
+  location_type text NOT NULL,
+  name_ar text NOT NULL,
+  source_key text NOT NULL,
+  source_file_row integer NOT NULL
+) ON COMMIT DROP;
+
+\copy _wasil_location_import(location_id,parent_location_id,location_type,name_ar,source_key,source_file_row) FROM 'wasil_locations_catalog.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM _wasil_location_import) THEN
+    RAISE EXCEPTION 'Location import file is empty.';
+  END IF;
+  IF EXISTS (
+    SELECT location_id FROM _wasil_location_import
+    GROUP BY location_id HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Duplicate deterministic location IDs in import file.';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM _wasil_location_import
+    WHERE name_ar = '' OR location_type NOT IN ('governorate','district','subdistrict','village')
+       OR source_key <> 'wasil_locations_workbook'
+  ) THEN
+    RAISE EXCEPTION 'Invalid name, location type, or source key in import file.';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM _wasil_location_import child
+    LEFT JOIN _wasil_location_import parent
+      ON parent.location_id = child.parent_location_id
+    WHERE (child.location_type = 'governorate' AND child.parent_location_id IS NOT NULL)
+       OR (child.location_type = 'district' AND (parent.location_type IS DISTINCT FROM 'governorate'))
+       OR (child.location_type = 'subdistrict' AND (parent.location_type IS DISTINCT FROM 'district'))
+       OR (child.location_type = 'village' AND (parent.location_type IS DISTINCT FROM 'subdistrict'))
+  ) THEN
+    RAISE EXCEPTION 'The import contains an invalid or missing parent hierarchy.';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM _wasil_location_import s
+    JOIN wasil.locations l
+      ON l.parent_location_id IS NOT DISTINCT FROM s.parent_location_id
+     AND l.location_type = s.location_type
+     AND l.name_ar = s.name_ar
+    WHERE l.location_id <> s.location_id
+  ) THEN
+    RAISE EXCEPTION 'A location name/parent already exists with a different ID; resolve the collision before import.';
+  END IF;
+END $$;
+
+-- Insert parents before children. Deterministic IDs make repeat imports idempotent.
+INSERT INTO wasil.locations
+  (location_id,parent_location_id,location_type,name_ar,is_active,source_key,source_file_row,synced_at)
+SELECT location_id,parent_location_id,location_type,name_ar,true,source_key,source_file_row,now()
+FROM _wasil_location_import WHERE location_type = 'governorate'
+ON CONFLICT (location_id) DO UPDATE SET
+  parent_location_id=EXCLUDED.parent_location_id,
+  location_type=EXCLUDED.location_type,
+  name_ar=EXCLUDED.name_ar,
+  is_active=true,
+  source_key=EXCLUDED.source_key,
+  source_file_row=EXCLUDED.source_file_row,
+  synced_at=now();
+
+INSERT INTO wasil.locations
+  (location_id,parent_location_id,location_type,name_ar,is_active,source_key,source_file_row,synced_at)
+SELECT location_id,parent_location_id,location_type,name_ar,true,source_key,source_file_row,now()
+FROM _wasil_location_import WHERE location_type = 'district'
+ON CONFLICT (location_id) DO UPDATE SET
+  parent_location_id=EXCLUDED.parent_location_id,
+  location_type=EXCLUDED.location_type,
+  name_ar=EXCLUDED.name_ar,
+  is_active=true,
+  source_key=EXCLUDED.source_key,
+  source_file_row=EXCLUDED.source_file_row,
+  synced_at=now();
+
+INSERT INTO wasil.locations
+  (location_id,parent_location_id,location_type,name_ar,is_active,source_key,source_file_row,synced_at)
+SELECT location_id,parent_location_id,location_type,name_ar,true,source_key,source_file_row,now()
+FROM _wasil_location_import WHERE location_type = 'subdistrict'
+ON CONFLICT (location_id) DO UPDATE SET
+  parent_location_id=EXCLUDED.parent_location_id,
+  location_type=EXCLUDED.location_type,
+  name_ar=EXCLUDED.name_ar,
+  is_active=true,
+  source_key=EXCLUDED.source_key,
+  source_file_row=EXCLUDED.source_file_row,
+  synced_at=now();
+
+INSERT INTO wasil.locations
+  (location_id,parent_location_id,location_type,name_ar,is_active,source_key,source_file_row,synced_at)
+SELECT location_id,parent_location_id,location_type,name_ar,true,source_key,source_file_row,now()
+FROM _wasil_location_import WHERE location_type = 'village'
+ON CONFLICT (location_id) DO UPDATE SET
+  parent_location_id=EXCLUDED.parent_location_id,
+  location_type=EXCLUDED.location_type,
+  name_ar=EXCLUDED.name_ar,
+  is_active=true,
+  source_key=EXCLUDED.source_key,
+  source_file_row=EXCLUDED.source_file_row,
+  synced_at=now();
+
+-- Retire only rows previously imported from this workbook source.
+UPDATE wasil.locations l
+SET is_active=false, synced_at=now()
+WHERE l.source_key='wasil_locations_workbook'
+  AND NOT EXISTS (
+    SELECT 1 FROM _wasil_location_import s WHERE s.location_id=l.location_id
+  );
+
+COMMIT;
