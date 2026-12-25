@@ -32,5 +32,7 @@ Run `node --test gateway.test.js`.
 - No TLS, rate limiting, staff identity, notifications, CHM-SFD adapter, MIS connector, or project-team intake is implemented.
 - Never expose publicly or use real personal data. Not production-ready.
 
-## Database design
-See `../database/001_wasil_core.sql` and `../docs/wasil/architecture.md`. The SQL is a proposal only and has not been applied to Neon.
+## Database status
+The core schema and location provenance migration have been applied to the isolated Neon project `Wasil-Test`, database `wasil`, branch `wasil-test`. The gateway code in this folder is still a local synthetic contract-test server: it uses a JSON file and does **not** connect to Neon. The real API/database adapter, geographic catalog import, file-byte storage and malware scanning are not yet implemented. Never treat the local gateway as a live Wasil backend.
+
+See `../database/001_wasil_core.sql`, `../database/002_wasil_location_catalog_provenance.sql`, and `../docs/wasil/architecture.md`.
