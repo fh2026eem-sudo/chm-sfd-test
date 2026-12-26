@@ -1,0 +1,50 @@
+# Wasil API — isolated TEST only
+
+This service is a separate Node.js API intended for the Neon branch `wasil-test`.
+It does not connect to CHM-SFD, MIS, Google Sheets, Drive, or production.
+
+## Environment
+
+- Node.js 20+
+- `DATABASE_URL`: pooled connection string for the isolated Neon TEST database only.
+- `WASIL_API_BEARER_TOKEN`: random test token, at least 32 characters.
+- Optional `PORT` (default 8788), `PGPOOL_MAX` (default 5).
+- Keep secrets in the server environment. Never commit them or embed the shared token in a public mobile build.
+
+Install and run:
+
+```sh
+npm install
+WASIL_API_BEARER_TOKEN='<test-token>' DATABASE_URL='<neon-test-url>' npm start
+```
+
+## Migration
+
+Apply `migrations/003_wasil_api_pending_attachments.sql` to the isolated TEST branch before starting the API. It adds a temporary byte-storage table. Do not apply this migration to production.
+
+## API v1
+
+All routes except `GET /health` require `Authorization: Bearer <test-token>`.
+
+- `GET /api/v1/references/operation-types`
+- `GET /api/v1/locations/governorates`
+- `GET /api/v1/locations/districts?governorateId=...`
+- `GET /api/v1/locations/subdistricts?districtId=...`
+- `GET /api/v1/locations/villages?subdistrictId=...`
+- `GET /api/v1/projects?districtId=...&subdistrictId=...&villageId=...`
+- `POST /api/v1/intake/attachments` (multipart field `file`)
+- `POST /api/v1/intake/operations` (JSON and `Idempotency-Key` header)
+
+The API checks the full location parent chain, report-only anonymity, submitter requirements, active project/district consistency when a project number is supplied, attachment IDs, file extension/MIME/signature, 10 MiB upload limit, and idempotency.
+
+## Known safeguards and limitations
+
+- Projects are currently associated only at district level (161 exact district matches from the imported source); no subdistrict/village match is asserted. The projects endpoint returns district candidates and marks `exactLocationMatch` false unless deeper verified mappings exist.
+- Uploaded bytes are stored in the TEST database pending malware scanning. The attachment record stays `scan_status=pending`; this service does not claim a clean scan and there is no public attachment download route.
+- This is an isolated test service with a shared bearer token. It is not suitable for a public production mobile app; production needs a proper identity/rate-limit/abuse-control design, managed file storage and malware scanning, TLS, monitoring, and least-privilege DB credentials.
+- No staff identity, team workflow, reviewer actions, CHM-SFD transfer, or MIS integration is enabled.
+- Do not expose publicly or use real personal data.
+
+## Smoke checks
+
+`GET /health` checks process availability only. API/database integration must be verified with a private test token and test-only data before connecting the mobile UI.
