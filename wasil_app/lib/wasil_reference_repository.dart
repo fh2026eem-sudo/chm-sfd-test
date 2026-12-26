@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'wasil_api_config.dart';
 import 'wasil_api_intake_repository.dart';
 
 class WasilReferenceItem {
