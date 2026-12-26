@@ -8,7 +8,7 @@ It does not connect to CHM-SFD, MIS, Google Sheets, Drive, or production.
 - Node.js 20+
 - `DATABASE_URL`: pooled connection string for the isolated Neon TEST database only.
 - `WASIL_API_BEARER_TOKEN`: random test token, at least 32 characters.
-- Optional `PORT` (default 8788), `PGPOOL_MAX` (default 5).
+- Optional `PORT` (default 8788), `PGPOOL_MAX` (default 5), and comma-separated `WASIL_ALLOWED_ORIGINS` for exact browser origins. Browser origins are denied unless explicitly listed; native mobile requests without an Origin header are supported.
 - Keep secrets in the server environment. Never commit them or embed the shared token in a public mobile build.
 
 Install and run:
