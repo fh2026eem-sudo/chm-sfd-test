@@ -261,6 +261,11 @@ async function submitOperation(req) {
     }
 
     const ids = [...new Set(p.attachmentIds.map(String))];
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!ids.every(id => uuidPattern.test(id))) {
+      await client.query('ROLLBACK');
+      return { status: 422, body: { error: 'invalid_attachment_id' } };
+    }
     if (ids.length !== p.attachmentIds.length) {
       await client.query('ROLLBACK');
       return { status: 422, body: { error: 'duplicate_attachments' } };
@@ -309,7 +314,18 @@ async function submitOperation(req) {
     return { status: 202, body: { intake_id: intake.intake_id, reference_number: intake.receipt_number, status: 'received', received_at: intake.submitted_at } };
   } catch (error) {
     try { await client.query('ROLLBACK'); } catch {}
-    if (error.code === '23505') return { status: 409, body: { error: 'duplicate_or_conflicting_submission' } };
+    if (error.code === '23505') {
+      const prior = await pool.query(
+        `SELECT k.payload_sha256, i.intake_id, i.receipt_number, i.submitted_at
+           FROM wasil.idempotency_keys k
+           JOIN wasil.intake_operations i ON i.intake_id = k.intake_id
+          WHERE k.channel = 'wasil_mobile' AND k.idempotency_key = $1`, [key]);
+      if (prior.rowCount && prior.rows[0].payload_sha256 === payloadHash) {
+        const row = prior.rows[0];
+        return { status: 202, body: { intake_id: row.intake_id, reference_number: row.receipt_number, status: 'received', received_at: row.submitted_at } };
+      }
+      return { status: 409, body: { error: 'duplicate_or_conflicting_submission' } };
+    }
     throw error;
   } finally {
     client.release();
