@@ -10,6 +10,7 @@ const MAX_FILE = 10 * 1024 * 1024;
 const MAX_BODY = 256 * 1024;
 const TOKEN = process.env.WASIL_API_BEARER_TOKEN || '';
 const DATABASE_URL = process.env.DATABASE_URL || '';
+const ALLOWED_ORIGINS = new Set((process.env.WASIL_ALLOWED_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean));
 
 if (TOKEN.length < 32) throw new Error('WASIL_API_BEARER_TOKEN must be at least 32 characters.');
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required; use the isolated Neon TEST branch only.');
@@ -317,8 +318,24 @@ async function submitOperation(req) {
 
 async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
+  const origin = req.headers.origin;
+  if (origin) {
+    if (!ALLOWED_ORIGINS.has(origin)) return send(res, 403, { error: 'origin_not_allowed' });
+    res.setHeader('access-control-allow-origin', origin);
+    res.setHeader('vary', 'Origin');
+    res.setHeader('access-control-allow-headers', 'Authorization, Content-Type, Idempotency-Key');
+    res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+  }
+  if (req.method === 'OPTIONS') {
+    if (!origin || !ALLOWED_ORIGINS.has(origin)) return send(res, 403, { error: 'origin_not_allowed' });
+    res.writeHead(204, { 'access-control-allow-origin': origin, 'vary': 'Origin',
+      'access-control-allow-headers': 'Authorization, Content-Type, Idempotency-Key',
+      'access-control-allow-methods': 'GET, POST, OPTIONS', 'cache-control': 'no-store' });
+    return res.end();
+  }
   if (req.method === 'GET' && url.pathname === '/health') {
-    return send(res, 200, { service: 'wasil-test-api', environment: 'isolated-test', database: 'configured' });
+    await pool.query('SELECT 1');
+    return send(res, 200, { service: 'wasil-test-api', environment: 'isolated-test', database: 'connected' });
   }
   if (!authorized(req)) return send(res, 401, { error: 'unauthorized' });
 
