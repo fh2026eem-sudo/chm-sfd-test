@@ -29,6 +29,7 @@ class _ReferenceClient extends http.BaseClient {
           'projectNumber': 'TEST-001',
           'name': 'مشروع اصطناعي للاختبار',
           'status': 'active',
+          'exactLocationMatch': false,
         },
         {
           'id': 'prj-completed-01',
@@ -73,6 +74,7 @@ void main() {
 
     expect(projects.single.projectNumber, 'TEST-001');
     expect(projects.single.status, 'active');
+    expect(projects.single.exactLocationMatch, isFalse);
     expect(client.requested[1].queryParameters['governorateId'], 'gov-test-01');
     expect(client.requested[2].queryParameters['districtId'], 'dist-test-01');
     expect(client.requested[3].queryParameters['subdistrictId'], 'sub-test-01');
