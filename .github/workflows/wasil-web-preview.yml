@@ -1,0 +1,52 @@
+name: Wasil Web Preview
+
+on:
+  push:
+    branches: [feature/wasil-hybrid-foundation]
+    paths:
+      - 'wasil_app/**'
+      - '.github/workflows/wasil-web-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: wasil-pages-test
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wasil_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Enable Flutter web platform
+        run: flutter create --platforms=web .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run Flutter tests
+        run: flutter test --reporter expanded
+      - name: Build Wasil web preview
+        run: flutter build web --release --base-href /chm-sfd-test/
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload web build
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: wasil_app/build/web
+      - name: Deploy Wasil web preview
+        id: deployment
+        uses: actions/deploy-pages@v4
