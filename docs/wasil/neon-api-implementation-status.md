@@ -45,3 +45,19 @@ The project endpoint therefore returns district-level candidates and reports `ex
 3. Add a real file-scanning/storage service before treating attachments as safe or downloadable.
 4. Implement the institutional identity/session provider and team endpoints.
 5. Connect the Flutter test UI only after the API smoke tests pass.
+
+
+## Database runtime role — TEST branch
+
+The existing `wasil_app` login role was reviewed on Neon branch `wasil-test` and narrowed to least privilege. It is not a superuser, cannot create databases or roles, and does not bypass RLS. Its grants are limited to:
+
+- SELECT on `wasil.locations` and `wasil.projects`.
+- SELECT/INSERT on `wasil.intake_operations` and `wasil.idempotency_keys`.
+- INSERT on `wasil.attachments` and `wasil.intake_receipt_events`.
+- SELECT/INSERT/UPDATE/DELETE on `wasil.pending_attachments` for upload, linking, lookup, and expiry cleanup.
+
+All other table and sequence privileges in schema `wasil` were revoked from this role, including staff review, team grants, and external transfer log. Privileges were verified using PostgreSQL privilege checks. This role remains TEST-only; its password must be stored only in the API hosting provider's encrypted environment variables, never in GitHub or the mobile app.
+
+## Mobile secret-handling guard
+
+The Flutter review screen no longer reads `WASIL_API_TOKEN` from compile-time defines and cannot embed the shared server bearer token into an Android/iOS build. Citizen submission remains disabled until a public-safe intake flow (one-time verification or anti-abuse challenge, rate limits, and server-issued short-lived authorization) is implemented. The protected server API is not to be called directly by a public mobile build with a shared token.
