@@ -59,3 +59,10 @@ This service includes Vercel Node Function adapters:
 - `vercel.json` sets a 30-second function limit and the `iad1` region.
 
 The separate Vercel project is `wasil-api-test`, rooted at `wasil_api`. Runtime secrets are scoped to Preview deployments from `feature/wasil-hybrid-foundation` only and use the Neon `wasil-test` branch plus the least-privilege `wasil_app` role. No Production environment variables or CHM-SFD project settings are used. The shared bearer token remains server-side and must never be passed to Flutter with `--dart-define`.
+
+
+### Public reference API base URL (TEST preview)
+
+`https://wasil-api-test-git-feature-wasil-hybrid-f-9ebf02-fh2026eem-6781.vercel.app/api/v1/`
+
+The Flutter preview builds may embed this non-secret base URL to read public reference data only. The matching GitHub Pages origin is allowlisted through the Preview-only `WASIL_ALLOWED_ORIGINS` variable. No bearer token is included in mobile builds; the citizen write endpoints remain disabled until short-lived authorization or an abuse-resistant public intake mechanism is implemented.
