@@ -20,7 +20,7 @@ WASIL_API_BEARER_TOKEN='<test-token>' DATABASE_URL='<neon-test-url>' npm start
 
 ## Migration
 
-Apply `migrations/003_wasil_api_pending_attachments.sql` to the isolated TEST branch before starting the API. It adds a temporary byte-storage table. Do not apply this migration to production.
+Apply `migrations/003_wasil_api_pending_attachments.sql` and `migrations/004_wasil_intake_receipt_events.sql` to the isolated TEST branch before starting the API. They add temporary attachment staging and a separate immutable receipt-event table. Migration 004 preserves the staff `review_events` action constraints and records the initial citizen receipt independently. Do not apply these migrations to production.
 
 ## API v1
 
