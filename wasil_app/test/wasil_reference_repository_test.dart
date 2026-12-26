@@ -54,7 +54,6 @@ void main() {
     final repository = WasilReferenceRepository(
       config: WasilApiConfig(
         baseUri: Uri.parse('http://127.0.0.1:8787/api/v1/'),
-        bearerToken: 'test-token',
         allowInsecureLocalhost: true,
       ),
       client: client,
@@ -62,6 +61,7 @@ void main() {
 
     expect((await repository.governorates()).single.id, 'gov-test-01');
     expect(client.requestedHeaders.first['cache-control'], contains('no-store'));
+    expect(client.requestedHeaders.first.containsKey('authorization'), isFalse);
     expect((await repository.districts('gov-test-01')).single.id, 'dist-test-01');
     expect((await repository.subdistricts('dist-test-01')).single.id, 'sub-test-01');
     expect((await repository.villages('sub-test-01')).single.id, 'vil-test-01');
