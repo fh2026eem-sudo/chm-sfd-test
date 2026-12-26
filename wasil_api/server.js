@@ -360,7 +360,14 @@ async function route(req, res) {
     await pool.query('SELECT 1');
     return send(res, 200, { service: 'wasil-test-api', environment: 'isolated-test', database: 'connected' });
   }
-  if (!authorized(req)) return send(res, 401, { error: 'unauthorized' });
+  const publicReferenceRead =
+    req.method === 'GET' &&
+    (url.pathname === '/api/v1/references/operation-types' ||
+      url.pathname === '/api/v1/projects' ||
+      /^\\/api\\/v1\\/locations\\/(governorates|districts|subdistricts|villages)$/.test(url.pathname));
+  if (!publicReferenceRead && !authorized(req)) {
+    return send(res, 401, { error: 'unauthorized' });
+  }
 
   if (req.method === 'GET' && url.pathname === '/api/v1/references/operation-types') return send(res, 200, TYPES);
   const match = url.pathname.match(/^\/api\/v1\/locations\/(governorates|districts|subdistricts|villages)$/);
