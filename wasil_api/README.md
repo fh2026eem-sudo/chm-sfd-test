@@ -24,7 +24,7 @@ Apply `migrations/003_wasil_api_pending_attachments.sql` and `migrations/004_was
 
 ## API v1
 
-All routes except `GET /health` require `Authorization: Bearer <test-token>`.
+Read-only reference routes are public because they contain no personal data. Upload and intake routes require `Authorization: Bearer <test-token>`; this token is server-side only and must never be embedded in Flutter.
 
 - `GET /api/v1/references/operation-types`
 - `GET /api/v1/locations/governorates`
@@ -41,7 +41,7 @@ The API checks the full location parent chain, report-only anonymity, submitter 
 
 - Projects are currently associated only at district level (161 exact district matches from the imported source); no subdistrict/village match is asserted. The projects endpoint returns district candidates and marks `exactLocationMatch` false unless deeper verified mappings exist.
 - Uploaded bytes are stored in the TEST database pending malware scanning. The attachment record stays `scan_status=pending`; this service does not claim a clean scan and there is no public attachment download route.
-- This is an isolated test service with a shared bearer token. It is not suitable for a public production mobile app; production needs a proper identity/rate-limit/abuse-control design, managed file storage and malware scanning, TLS, monitoring, and least-privilege DB credentials.
+- This is an isolated test service. The shared bearer token protects write endpoints only and is server-side. The public Flutter client may read reference data without a token but cannot submit citizen data until a short-lived authorization or public anti-abuse challenge, rate limits, and appropriate abuse controls are implemented. Production also needs managed file storage and malware scanning, TLS, monitoring, and least-privilege DB credentials.
 - No staff identity, team workflow, reviewer actions, CHM-SFD transfer, or MIS integration is enabled.
 - Do not expose publicly or use real personal data.
 
