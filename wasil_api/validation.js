@@ -13,6 +13,19 @@ function normalizeOperationType(value) {
   return TYPES.some(type => type.id === value) ? value : null;
 }
 
+const PUBLIC_REFERENCE_PATHS = new Set([
+  '/api/v1/references/operation-types',
+  '/api/v1/locations/governorates',
+  '/api/v1/locations/districts',
+  '/api/v1/locations/subdistricts',
+  '/api/v1/locations/villages',
+  '/api/v1/projects',
+]);
+
+function isPublicReferenceRead(method, pathname) {
+  return method === 'GET' && PUBLIC_REFERENCE_PATHS.has(pathname);
+}
+
 function signatureAllowed(ext, mime, bytes) {
   const b = Buffer.from(bytes);
   if (ext === 'pdf') return mime === 'application/pdf' && b.subarray(0, 5).toString() === '%PDF-';
@@ -23,4 +36,4 @@ function signatureAllowed(ext, mime, bytes) {
   return false;
 }
 
-module.exports = { TYPES, normalizeOperationType, signatureAllowed };
+module.exports = { TYPES, normalizeOperationType, signatureAllowed, isPublicReferenceRead };
