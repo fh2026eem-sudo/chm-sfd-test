@@ -297,6 +297,13 @@ async function submitOperation(req) {
        p.additionalDetails ? String(p.additionalDetails).trim() : null]);
     const intake = inserted.rows[0];
 
+    await client.query(
+      `INSERT INTO wasil.intake_receipt_events
+        (intake_id, source_channel, actor_kind, anonymous)
+       VALUES ($1, 'wasil_mobile', 'citizen_intake', $2)`,
+      [intake.intake_id, p.anonymous],
+    );
+
     for (const a of pending.rows) {
       await client.query(
         `INSERT INTO wasil.attachments
