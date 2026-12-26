@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'sfd_logo.dart';
 import 'package:file_picker/file_picker.dart';
-import 'wasil_api_intake_repository.dart';
+import 'wasil_api_config.dart';
 import 'wasil_reference_repository.dart';
 
 void main() => runApp(const WasilApp());
