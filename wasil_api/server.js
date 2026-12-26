@@ -22,14 +22,7 @@ const pool = new Pool({
   connectionTimeoutMillis: 10000,
 });
 
-const TYPES = [
-  { id: 'complaint', name: 'شكوى' },
-  { id: 'report', name: 'بلاغ' },
-  { id: 'request', name: 'طلب' },
-  { id: 'inquiry', name: 'استفسار' },
-  { id: 'suggestion', name: 'مقترح' },
-  { id: 'compliment', name: 'إطراء' },
-];
+
 
 function send(res, status, body) {
   res.writeHead(status, {
@@ -72,15 +65,7 @@ function safeFilename(value) {
   return name || 'attachment';
 }
 
-function signatureAllowed(ext, mime, bytes) {
-  const b = Buffer.from(bytes);
-  if (ext === 'pdf') return mime === 'application/pdf' && b.subarray(0, 5).toString() === '%PDF-';
-  if (ext === 'png') return mime === 'image/png' && b.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-  if (ext === 'jpg' || ext === 'jpeg') return mime === 'image/jpeg' && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-  if (ext === 'doc') return mime === 'application/msword' && b.subarray(0, 8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]));
-  if (ext === 'docx') return mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' && b.subarray(0, 2).toString() === 'PK';
-  return false;
-}
+const { signatureAllowed, normalizeOperationType, TYPES } = require('./validation');
 
 function receiveMultipart(req) {
   return new Promise((resolve, reject) => {
@@ -167,6 +152,7 @@ async function listProjects(url) {
 }
 
 async function uploadAttachment(req) {
+  await pool.query('DELETE FROM wasil.pending_attachments WHERE expires_at <= now() AND intake_id IS NULL');
   const file = await receiveMultipart(req);
   const ext = file.filename.toLowerCase().split('.').pop();
   if (!signatureAllowed(ext, file.mime, file.bytes)) {
@@ -194,11 +180,6 @@ async function uploadAttachment(req) {
   };
 }
 
-function normalizeOperationType(value) {
-  const aliases = { complaint: 'complaint', report: 'report', request: 'request',
-    inquiry: 'inquiry', suggestion: 'suggestion', compliment: 'compliment' };
-  return aliases[value] || null;
-}
 
 async function submitOperation(req) {
   const key = String(req.headers['idempotency-key'] || '');
