@@ -364,7 +364,7 @@ async function route(req, res) {
     req.method === 'GET' &&
     (url.pathname === '/api/v1/references/operation-types' ||
       url.pathname === '/api/v1/projects' ||
-      /^\\/api\\/v1\\/locations\\/(governorates|districts|subdistricts|villages)$/.test(url.pathname));
+      ['/api/v1/locations/governorates', '/api/v1/locations/districts', '/api/v1/locations/subdistricts', '/api/v1/locations/villages'].includes(url.pathname));
   if (!publicReferenceRead && !authorized(req)) {
     return send(res, 401, { error: 'unauthorized' });
   }
