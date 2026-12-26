@@ -128,7 +128,8 @@ class WasilReferenceRepository {
   Future<Object?> _get(Uri uri) async {
     try {
       final response = await _client.get(uri, headers: {
-        'authorization': 'Bearer ${config.bearerToken}',
+        if (config.bearerToken.trim().isNotEmpty)
+          'authorization': 'Bearer ${config.bearerToken}',
         'accept': 'application/json',
         'cache-control': 'no-cache, no-store, max-age=0',
         'pragma': 'no-cache',
