@@ -12,7 +12,7 @@ import 'intake_submission.dart';
 class WasilApiConfig {
   WasilApiConfig({
     required this.baseUri,
-    required this.bearerToken,
+    this.bearerToken = '',
     this.allowInsecureLocalhost = false,
     this.timeout = const Duration(seconds: 30),
   }) {
@@ -25,9 +25,6 @@ class WasilApiConfig {
     }
     if (!baseUri.path.endsWith('/')) {
       throw ArgumentError('Wasil API baseUri must end with a slash.');
-    }
-    if (bearerToken.trim().isEmpty) {
-      throw ArgumentError('A test API bearer token is required.');
     }
   }
 
@@ -62,6 +59,9 @@ class WasilApiIntakeRepository implements IntakeRepository {
 
   @override
   Future<IntakeReceipt> submit(IntakeSubmission submission) async {
+    if (config.bearerToken.trim().isEmpty) {
+      throw const WasilApiException('Citizen intake submission requires a server-issued short-lived authorization; shared app tokens are forbidden.');
+    }
     validateIntakeSubmission(submission);
     final attachmentIds = <String>[];
     for (final attachment in submission.attachments) {
@@ -168,7 +168,8 @@ class WasilApiIntakeRepository implements IntakeRepository {
   }
 
   Map<String, String> get _headers => {
-        'authorization': 'Bearer ${config.bearerToken}',
+        if (config.bearerToken.trim().isNotEmpty)
+          'authorization': 'Bearer ${config.bearerToken}',
         'accept': 'application/json',
       };
 
