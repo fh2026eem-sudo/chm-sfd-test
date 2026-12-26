@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'sfd_logo.dart';
 import 'package:file_picker/file_picker.dart';
 import 'intake_submission.dart';
 import 'wasil_api_intake_repository.dart';
@@ -28,8 +29,15 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(body: SafeArea(child: ListView(padding: const EdgeInsets.all(22), children: [
     const SizedBox(height: 8),
     Center(child: Column(children: [
-      Container(width: 104, height: 104, decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(18)),
-        alignment: Alignment.center, child: const Text('SFD', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 2))),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Image.memory(sfdLogoBytes, width: 148, height: 104,
+          fit: BoxFit.contain, filterQuality: FilterQuality.high,
+          errorBuilder: (_, __, ___) => const SizedBox(
+            width: 148, height: 104,
+            child: Center(child: Text('الصندوق الاجتماعي للتنمية',
+              textAlign: TextAlign.center, style: TextStyle(color: navy, fontWeight: FontWeight.bold))))),
+      ),
       const SizedBox(height: 10),
       const Text('الصندوق الاجتماعي للتنمية', style: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800)),
       const Text('Social Fund for Development', style: TextStyle(color: muted, fontSize: 12)),
