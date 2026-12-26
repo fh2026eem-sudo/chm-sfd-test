@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'sfd_logo.dart';
 import 'package:file_picker/file_picker.dart';
+import 'wasil_api_intake_repository.dart';
 import 'wasil_reference_repository.dart';
 
 void main() => runApp(const WasilApp());
@@ -354,8 +355,6 @@ class LocationProjectScreen extends StatefulWidget {
 
 class _LocationProjectScreenState extends State<LocationProjectScreen> {
   static const _apiUrl = String.fromEnvironment('WASIL_API_BASE_URL');
-  static const _apiToken = String.fromEnvironment('WASIL_API_TOKEN');
-  static const _allowLocalHttp = bool.fromEnvironment('WASIL_ALLOW_INSECURE_LOCALHOST');
   final projectNumber = TextEditingController(), projectName = TextEditingController();
   final governorateName = TextEditingController(), districtName = TextEditingController(),
     subdistrictName = TextEditingController(), villageName = TextEditingController();
@@ -370,13 +369,12 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
   @override
   void initState() {
     super.initState();
-    final configured = _apiUrl.trim().isNotEmpty && _apiToken.trim().isNotEmpty;
+    final configured = _apiUrl.trim().isNotEmpty;
     if (configured) {
       try {
         final uri = Uri.parse(_apiUrl);
         _repository = WasilReferenceRepository(config: WasilApiConfig(
-          baseUri: uri, bearerToken: _apiToken,
-          allowInsecureLocalhost: _allowLocalHttp,
+          baseUri: uri,
         ));
         _loadGovernorates();
       } catch (error) {
