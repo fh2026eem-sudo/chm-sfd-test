@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 /// Configuration for Wasil API access. Public reference reads may omit a
 /// bearer token; write endpoints must use a short-lived server-issued token.
 class WasilApiConfig {
