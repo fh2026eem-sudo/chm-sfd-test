@@ -548,15 +548,32 @@ class _LocationProjectScreenState extends State<LocationProjectScreen> {
       const SizedBox(height: 10),
       const Text('بيانات المشروع', style: TextStyle(color: navy, fontWeight: FontWeight.bold, fontSize: 18)),
       const SizedBox(height: 7),
-      const Text('بعد اختيار الموقع ستظهر المشاريع المرتبطة به فقط. يبقى اسم المشروع إلزامياً ويمكن إدخاله يدوياً إذا لم يظهر في القائمة.', style: TextStyle(color: muted, height: 1.6)),
+      const Text('بعد تحديد الموقع قد تظهر مشاريع مرشحة حسب المديرية فقط؛ وهذا لا يؤكد تطابق العزلة أو القرية. يبقى اسم المشروع إلزامياً ويمكن إدخاله يدوياً.', style: TextStyle(color: muted, height: 1.6)),
       if (_repository != null && village != null) ...[
         const SizedBox(height: 12),
-        const _Label('المشاريع المطابقة للموقع'),
+        const _Label('المشاريع المرشحة حسب المديرية (قد لا تطابق العزلة والقرية)'),
         DropdownButtonFormField<WasilProjectReference>(
           value: selectedProject, isExpanded: true,
           decoration: const InputDecoration(hintText: 'اختر مشروعاً (اختياري)'),
-          items: projects.map((p) => DropdownMenuItem(value: p,
-            child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
+          items: projects.map((p) => DropdownMenuItem(
+            value: p,
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name, overflow: TextOverflow.ellipsis),
+                  if (!p.exactLocationMatch)
+                    const Text(
+                      'مرشح حسب المديرية فقط — غير مؤكد على مستوى العزلة والقرية',
+                      style: TextStyle(fontSize: 10, color: muted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+          )).toList(),
           onChanged: (value) => setState(() {
             selectedProject = value;
             if (value != null) {
