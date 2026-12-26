@@ -385,15 +385,20 @@ async function route(req, res) {
   return send(res, 404, { error: 'not_found' });
 }
 
-const server = http.createServer((req, res) => {
-  route(req, res).catch(error => {
+async function handler(req, res) {
+  try {
+    await route(req, res);
+  } catch (error) {
     const status = Number(error.status) || 500;
     if (status === 500) process.stderr.write('Wasil API internal error: ' + error.message + '\\n');
     if (!res.headersSent) send(res, status, { error: status === 500 ? 'internal_error' : error.message });
     else res.destroy();
-  });
-});
+  }
+}
 
-server.listen(PORT, '0.0.0.0', () => process.stdout.write('Wasil TEST API listening on port ' + PORT + '\\n'));
+if (require.main === module) {
+  const server = http.createServer(handler);
+  server.listen(PORT, '0.0.0.0', () => process.stdout.write('Wasil TEST API listening on port ' + PORT + '\\n'));
+}
 
-module.exports = { signatureAllowed, normalizeOperationType, TYPES };
+module.exports = { handler, route, pool, signatureAllowed, normalizeOperationType, TYPES };
