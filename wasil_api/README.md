@@ -48,3 +48,14 @@ The API checks the full location parent chain, report-only anonymity, submitter 
 ## Smoke checks
 
 `GET /health` checks process availability only. API/database integration must be verified with a private test token and test-only data before connecting the mobile UI.
+
+
+## Vercel TEST deployment
+
+This service includes Vercel Node Function adapters:
+
+- `api/v1/[...path].js` forwards the versioned API routes to the shared router.
+- `api/health.js` exposes the database health probe at `/api/health` on Vercel (the local Node server continues to expose `/health`).
+- `vercel.json` sets a 30-second function limit and the `iad1` region.
+
+The separate Vercel project is `wasil-api-test`, rooted at `wasil_api`. Runtime secrets are scoped to Preview deployments from `feature/wasil-hybrid-foundation` only and use the Neon `wasil-test` branch plus the least-privilege `wasil_app` role. No Production environment variables or CHM-SFD project settings are used. The shared bearer token remains server-side and must never be passed to Flutter with `--dart-define`.
