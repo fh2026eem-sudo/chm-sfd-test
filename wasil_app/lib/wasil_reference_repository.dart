@@ -27,12 +27,14 @@ class WasilProjectReference {
     required this.name,
     required this.projectNumber,
     required this.status,
+    required this.exactLocationMatch,
   });
 
   final String id;
   final String name;
   final String? projectNumber;
   final String status;
+  final bool exactLocationMatch;
 
   factory WasilProjectReference.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
@@ -47,6 +49,7 @@ class WasilProjectReference {
       name: name,
       projectNumber: json['projectNumber'] as String?,
       status: status,
+      exactLocationMatch: json['exactLocationMatch'] == true,
     );
   }
 }
