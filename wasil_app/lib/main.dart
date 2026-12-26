@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'sfd_logo.dart';
 import 'package:file_picker/file_picker.dart';
-import 'intake_submission.dart';
-import 'wasil_api_intake_repository.dart';
 import 'wasil_reference_repository.dart';
 
 void main() => runApp(const WasilApp());
@@ -760,100 +758,6 @@ class ReviewScreen extends StatefulWidget {
 }
 
 class _ReviewScreenState extends State<ReviewScreen> {
-  static const _apiUrl = String.fromEnvironment('WASIL_API_BASE_URL');
-  static const _apiToken = String.fromEnvironment('WASIL_API_TOKEN');
-  static const _allowLocalHttp = bool.fromEnvironment('WASIL_ALLOW_INSECURE_LOCALHOST');
-  WasilApiIntakeRepository? _repository;
-  bool sending = false;
-  IntakeReceipt? receipt;
-  String? sendError;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_apiUrl.trim().isNotEmpty && _apiToken.trim().isNotEmpty) {
-      try {
-        _repository = WasilApiIntakeRepository(config: WasilApiConfig(
-          baseUri: Uri.parse(_apiUrl),
-          bearerToken: _apiToken,
-          allowInsecureLocalhost: _allowLocalHttp,
-        ));
-      } catch (error) {
-        sendError = 'إعدادات خدمة الإرسال غير صحيحة: $error';
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _repository?.close();
-    super.dispose();
-  }
-
-  IntakeOperationType get _operationType => switch (widget.kind) {
-    OpKind.complaint => IntakeOperationType.complaint,
-    OpKind.report => IntakeOperationType.report,
-    OpKind.request => IntakeOperationType.request,
-    OpKind.inquiry => IntakeOperationType.inquiry,
-    OpKind.suggestion => IntakeOperationType.suggestion,
-    OpKind.compliment => IntakeOperationType.compliment,
-  };
-
-  Future<void> _submit() async {
-    final repository = _repository;
-    if (repository == null) {
-      setState(() => sendError = 'الإرسال غير مفعّل. لم يتم ضبط عنوان ورمز خدمة الاختبار المعتمدة.');
-      return;
-    }
-    setState(() { sending = true; sendError = null; });
-    try {
-      final submission = IntakeSubmission(
-        operationType: _operationType,
-        anonymous: widget.anonymous,
-        submitterName: widget.anonymous ? null : widget.name,
-        gender: widget.anonymous ? null : widget.gender,
-        submitterRole: widget.anonymous ? null : widget.role,
-        phone: widget.anonymous ? null : widget.phone,
-        extraPhone: widget.anonymous ? null : widget.extraPhone,
-        email: widget.anonymous ? null : widget.email,
-        personComplainedAgainst: widget.against.isEmpty ? null : widget.against,
-        governorateId: widget.governorateId,
-        districtId: widget.districtId,
-        subdistrictId: widget.subdistrictId,
-        villageId: widget.villageId,
-        governorateName: widget.governorateName,
-        districtName: widget.districtName,
-        subdistrictName: widget.subdistrictName,
-        villageName: widget.villageName,
-        projectNumber: widget.projectNumber,
-        projectName: widget.projectName,
-        subject: widget.subject,
-        summary: widget.summary,
-        additionalDetails: widget.additional,
-        attachments: widget.attachments.map(IntakeAttachment.fromPlatformFile).toList(growable: false),
-      );
-      final result = await repository.submit(submission);
-      if (mounted) setState(() => receipt = result);
-    } catch (error) {
-      if (mounted) setState(() => sendError = error.toString());
-    } finally {
-      if (mounted) setState(() => sending = false);
-    }
-  }
-
-  String get _statusLabel {
-    final value = receipt?.status;
-    if (value == null) return '';
-    return switch (value) {
-      IntakeStatus.received => 'مستلمة',
-      IntakeStatus.underReview => 'قيد المراجعة',
-      IntakeStatus.returnedForCompletion => 'معادة لاستكمال البيانات',
-      IntakeStatus.rejected => 'مرفوضة',
-      IntakeStatus.promoted => 'تم ترحيلها',
-      IntakeStatus.draft => 'مسودة',
-    };
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: _bar('مراجعة العملية'),
@@ -886,44 +790,22 @@ class _ReviewScreenState extends State<ReviewScreen> {
         'الأسماء': widget.attachments.map((f) => f.name).join('، '),
       }),
       const SizedBox(height: 12),
-      if (receipt != null)
-        _Panel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('تم استلام العملية من خدمة الاختبار', style: TextStyle(color: navy, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text('رقم الاستلام: ${receipt!.referenceNumber}', style: const TextStyle(color: ink)),
-          Text('الحالة: $_statusLabel', style: const TextStyle(color: ink)),
-          Text('وقت الاستلام: ${receipt!.receivedAt.toLocal()}', style: const TextStyle(color: ink)),
-          const SizedBox(height: 6),
-          const Text('هذا إيصال من بوابة الاختبار فقط، ولا يعني ترحيل العملية إلى السجلات الرسمية في CHM-SFD.', style: TextStyle(color: muted, height: 1.6)),
-        ]))
-      else
-        _Panel(child: Text(
-          _repository == null
-            ? 'الإرسال غير مفعّل حالياً. لن تُرسل بياناتك أو مرفقاتك قبل ضبط خدمة اختبار معتمدة.'
-            : 'سيتم رفع المرفقات إلى خدمة الاختبار أولاً، ثم إرسال العملية للحصول على رقم استلام. لن يتم ترحيلها تلقائياً إلى السجلات الرسمية.',
-          style: const TextStyle(color: ink, height: 1.7))),
-      if (sendError != null) ...[
-        const SizedBox(height: 10),
-        _Panel(child: Text(sendError!, style: const TextStyle(color: Colors.red, height: 1.6))),
-      ],
+      const _Panel(child: Text(
+        'الإرسال الإلكتروني غير مفعّل في هذه النسخة التجريبية. لن تُرسل بياناتك أو مرفقاتك إلى أي خادم. يجري تجهيز قناة استقبال آمنة لا تتطلب تضمين مفاتيح سرية داخل تطبيق الهاتف.',
+        style: TextStyle(color: ink, height: 1.7),
+      )),
       const SizedBox(height: 18),
-      if (receipt == null)
-        FilledButton(
-          onPressed: (sending || _repository == null) ? null : _submit,
-          style: _button(),
-          child: sending
-            ? const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-                SizedBox(width: 10), Text('جارٍ الإرسال...')
-              ])
-            : Text(_repository == null ? 'الإرسال غير متاح حالياً' : 'إرسال إلى خدمة الاختبار'),
-        )
-      else
-        OutlinedButton.icon(
-          onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
-          icon: const Icon(Icons.home_outlined),
-          label: const Text('العودة إلى الرئيسية'),
-        ),
+      FilledButton(
+        onPressed: null,
+        style: _button(),
+        child: const Text('الإرسال غير متاح حالياً'),
+      ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.popUntil(context, (route) => route.isFirst),
+        icon: const Icon(Icons.home_outlined),
+        label: const Text('العودة إلى الرئيسية'),
+      ),
     ]),
   );
 }
