@@ -66,7 +66,7 @@ function safeFilename(value) {
   return name || 'attachment';
 }
 
-const { signatureAllowed, normalizeOperationType, TYPES } = require('./validation');
+const { signatureAllowed, normalizeOperationType, isPublicReferenceRead, TYPES } = require('./validation');
 
 function receiveMultipart(req) {
   return new Promise((resolve, reject) => {
@@ -360,12 +360,7 @@ async function route(req, res) {
     await pool.query('SELECT 1');
     return send(res, 200, { service: 'wasil-test-api', environment: 'isolated-test', database: 'connected' });
   }
-  const publicReferenceRead =
-    req.method === 'GET' &&
-    (url.pathname === '/api/v1/references/operation-types' ||
-      url.pathname === '/api/v1/projects' ||
-      ['/api/v1/locations/governorates', '/api/v1/locations/districts', '/api/v1/locations/subdistricts', '/api/v1/locations/villages'].includes(url.pathname));
-  if (!publicReferenceRead && !authorized(req)) {
+  if (!isPublicReferenceRead(req.method, url.pathname) && !authorized(req)) {
     return send(res, 401, { error: 'unauthorized' });
   }
 
@@ -408,4 +403,4 @@ if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => process.stdout.write('Wasil TEST API listening on port ' + PORT + '\\n'));
 }
 
-module.exports = { handler, route, pool, signatureAllowed, normalizeOperationType, TYPES };
+module.exports = { handler, route, pool, signatureAllowed, normalizeOperationType, isPublicReferenceRead, TYPES };
