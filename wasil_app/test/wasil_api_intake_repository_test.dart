@@ -140,6 +140,23 @@ void main() {
     expect(client.requests, hasLength(1));
   });
 
+  test('refuses intake submission without server-issued authorization', () async {
+    final client = _RecordingClient();
+    final repository = WasilApiIntakeRepository(
+      config: WasilApiConfig(
+        baseUri: Uri.parse('http://127.0.0.1:8787/api/v1/'),
+        allowInsecureLocalhost: true,
+      ),
+      client: client,
+    );
+
+    await expectLater(
+      repository.submit(_anonymousReport()),
+      throwsA(isA<WasilApiException>()),
+    );
+    expect(client.requests, isEmpty);
+  });
+
   test('rejects non-HTTPS remote API configuration', () {
     expect(
       () => WasilApiConfig(
