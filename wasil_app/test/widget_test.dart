@@ -14,6 +14,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('مرحباً بك في واصل'), findsOneWidget);
     expect(find.text('الصندوق الاجتماعي للتنمية'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
   });
 
   testWidgets('operation type screen lists all six operation types', (tester) async {
