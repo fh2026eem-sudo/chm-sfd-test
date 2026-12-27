@@ -8,6 +8,7 @@ It does not connect to CHM-SFD, MIS, Google Sheets, Drive, or production.
 - Node.js 20+
 - `DATABASE_URL`: pooled connection string for the isolated Neon TEST database only.
 - `WASIL_API_BEARER_TOKEN`: random test token, at least 32 characters.
+- `NEON_AUTH_BASE_URL` and `NEON_AUTH_JWKS_URL`: Neon Managed Auth issuer origin and JWKS endpoint for team session JWT verification.
 - Optional `PORT` (default 8788), `PGPOOL_MAX` (default 5), and comma-separated `WASIL_ALLOWED_ORIGINS` for exact browser origins. Browser origins are denied unless explicitly listed; native mobile requests without an Origin header are supported.
 - Keep secrets in the server environment. Never commit them or embed the shared token in a public mobile build.
 
@@ -34,6 +35,7 @@ Read-only reference routes are public because they contain no personal data. Upl
 - `GET /api/v1/projects?districtId=...&subdistrictId=...&villageId=...`
 - `POST /api/v1/intake/attachments` (multipart field `file`)
 - `POST /api/v1/intake/operations` (JSON and `Idempotency-Key` header)
+- `GET /api/v1/team/session` (Neon Auth JWT; returns only the caller's currently active project grants; does not grant form permissions)
 
 The API checks the full location parent chain, report-only anonymity, submitter requirements, active project/district consistency when a project number is supplied, attachment IDs, file extension/MIME/signature, 10 MiB upload limit, and idempotency.
 
@@ -42,7 +44,8 @@ The API checks the full location parent chain, report-only anonymity, submitter 
 - Projects are currently associated only at district level (161 exact district matches from the imported source); no subdistrict/village match is asserted. The projects endpoint returns district candidates and marks `exactLocationMatch` false unless deeper verified mappings exist.
 - Uploaded bytes are stored in the TEST database pending malware scanning. The attachment record stays `scan_status=pending`; this service does not claim a clean scan and there is no public attachment download route.
 - This is an isolated test service. The shared bearer token protects write endpoints only and is server-side. The public Flutter client may read reference data without a token but cannot submit citizen data until a short-lived authorization or public anti-abuse challenge, rate limits, and appropriate abuse controls are implemented. Production also needs managed file storage and malware scanning, TLS, monitoring, and least-privilege DB credentials.
-- No staff identity, team workflow, reviewer actions, CHM-SFD transfer, or MIS integration is enabled.
+- Neon Auth JWT verification is implemented for the read-only team session route. The route reports active project grants only; no role-to-form permissions or team write workflow is enabled. The `wasil_team_reader` NOLOGIN role provides SELECT-only grant lookup to the TEST API runtime.
+- No team submission workflow, reviewer actions, CHM-SFD transfer, or MIS integration is enabled.
 - Do not expose publicly or use real personal data.
 
 ## Smoke checks
