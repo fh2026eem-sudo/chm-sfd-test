@@ -427,7 +427,11 @@ async function route(req, res) {
     await pool.query('SELECT 1');
     return send(res, 200, { service: 'wasil-test-api', environment: 'isolated-test', database: 'connected' });
   }
-  if (req.method === 'GET' && url.pathname === '/api/v1/team/session') {\n    const result = await getTeamSession(req);\n    return send(res, result.status, result.body);\n  }\n  if (!isPublicReferenceRead(req.method, url.pathname) && !authorized(req)) {
+  if (req.method === 'GET' && url.pathname === '/api/v1/team/session') {
+    const result = await getTeamSession(req);
+    return send(res, result.status, result.body);
+  }
+  if (!isPublicReferenceRead(req.method, url.pathname) && !authorized(req)) {
     return send(res, 401, { error: 'unauthorized' });
   }
 
