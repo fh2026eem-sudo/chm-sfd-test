@@ -379,20 +379,32 @@ async function verifyNeonSession(req) {
 async function getTeamSession(req) {
   const auth = await verifyNeonSession(req);
   if (!auth.ok) return { status: auth.status, body: { error: auth.error } };
-  const result = await pool.query(
-    `SELECT g.grant_id, g.role_code, g.valid_from, g.valid_until,
-            p.project_id, p.project_number, p.project_name, p.status,
-            p.district_id, p.subdistrict_id, p.village_id
-       FROM wasil.team_access_grants g
-       JOIN wasil.projects p ON p.project_id = g.project_id
-      WHERE g.user_id = $1
-        AND g.revoked_at IS NULL
-        AND g.valid_from <= now()
-        AND (g.valid_until IS NULL OR g.valid_until > now())
-        AND p.is_active = true
-      ORDER BY p.project_name, g.role_code`,
-    [auth.userId],
-  );
+  const client = await pool.connect();
+  let result;
+  try {
+    await client.query('BEGIN');
+    await client.query('SET LOCAL ROLE wasil_team_reader');
+    result = await client.query(
+      `SELECT g.grant_id, g.role_code, g.valid_from, g.valid_until,
+              p.project_id, p.project_number, p.project_name, p.status,
+              p.district_id, p.subdistrict_id, p.village_id
+         FROM wasil.team_access_grants g
+         JOIN wasil.projects p ON p.project_id = g.project_id
+        WHERE g.user_id = $1
+          AND g.revoked_at IS NULL
+          AND g.valid_from <= now()
+          AND (g.valid_until IS NULL OR g.valid_until > now())
+          AND p.is_active = true
+        ORDER BY p.project_name, g.role_code`,
+      [auth.userId],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw error;
+  } finally {
+    client.release();
+  }
   return {
     status: 200,
     body: {
