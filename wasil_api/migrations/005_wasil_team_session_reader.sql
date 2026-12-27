@@ -8,5 +8,6 @@ BEGIN
 END
 $$;
 
+GRANT USAGE ON SCHEMA wasil TO wasil_team_reader;
 GRANT SELECT ON TABLE wasil.team_access_grants TO wasil_team_reader;
 GRANT wasil_team_reader TO wasil_app;
