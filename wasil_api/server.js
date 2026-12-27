@@ -359,6 +359,7 @@ async function verifyNeonSession(req) {
     if (!remoteJwks) remoteJwks = createRemoteJWKSet(new URL(jwksUrl));
     const verified = await jwtVerify(token, remoteJwks, {
       algorithms: ['EdDSA'],
+      requiredClaims: ['sub', 'exp'],
       issuer: authOrigin,
       audience: authOrigin,
       clockTolerance: 5,
