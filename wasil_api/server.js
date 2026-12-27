@@ -370,6 +370,7 @@ async function verifyNeonSession(req) {
     return { ok: true, userId, claims: {
       issuer: verified.payload.iss,
       expiresAt: verified.payload.exp || null,
+      displayName: typeof verified.payload.name === 'string' ? verified.payload.name : null,
     } };
   } catch {
     return { ok: false, status: 401, error: 'invalid_or_expired_neon_session' };
@@ -405,15 +406,31 @@ async function getTeamSession(req) {
   } finally {
     client.release();
   }
+  const expiresAt = auth.claims.expiresAt
+    ? new Date(auth.claims.expiresAt * 1000).toISOString()
+    : null;
   return {
     status: 200,
     body: {
       authenticated: true,
-      user_id: auth.userId,
-      grants: result.rows,
-      has_active_assignment: result.rowCount > 0,
-      permissions_configured: false,
-      notice: 'Project access is shown from active grants only. Form permissions are not enabled until an approved role-to-form policy is configured.',
+      user: {
+        id: auth.userId,
+        displayName: auth.claims.displayName || 'عضو فريق المشروع',
+      },
+      expiresAt,
+      projects: result.rows.map((grant) => ({
+        projectId: grant.project_id,
+        projectName: grant.project_name,
+        projectStatus: grant.status,
+        // A grant without valid_until remains bounded by this JWT session.
+        assignmentExpiresAt: grant.valid_until
+          ? new Date(grant.valid_until).toISOString()
+          : expiresAt,
+        roleCode: grant.role_code,
+        permissions: [],
+      })),
+      permissionsConfigured: false,
+      notice: 'Project assignments are read-only. Form permissions remain disabled until an approved role-to-form policy is configured.',
     },
   };
 }
