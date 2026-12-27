@@ -339,6 +339,73 @@ async function submitOperation(req) {
   }
 }
 
+
+let remoteJwks;
+let authConfig;
+async function verifyNeonSession(req) {
+  const base = process.env.NEON_AUTH_BASE_URL || '';
+  const jwksUrl = process.env.NEON_AUTH_JWKS_URL || '';
+  if (!base || !jwksUrl) {
+    return { ok: false, status: 503, error: 'neon_auth_not_configured' };
+  }
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token || token.length > 8192) {
+    return { ok: false, status: 401, error: 'neon_session_required' };
+  }
+  try {
+    const { createRemoteJWKSet, jwtVerify } = await import('jose');
+    const authOrigin = new URL(base).origin;
+    if (!remoteJwks) remoteJwks = createRemoteJWKSet(new URL(jwksUrl));
+    const verified = await jwtVerify(token, remoteJwks, {
+      algorithms: ['EdDSA'],
+      issuer: authOrigin,
+      audience: authOrigin,
+      clockTolerance: 5,
+    });
+    const userId = verified.payload.sub;
+    if (typeof userId !== 'string' || !userId.trim()) {
+      return { ok: false, status: 401, error: 'neon_subject_missing' };
+    }
+    return { ok: true, userId, claims: {
+      issuer: verified.payload.iss,
+      expiresAt: verified.payload.exp || null,
+    } };
+  } catch {
+    return { ok: false, status: 401, error: 'invalid_or_expired_neon_session' };
+  }
+}
+
+async function getTeamSession(req) {
+  const auth = await verifyNeonSession(req);
+  if (!auth.ok) return { status: auth.status, body: { error: auth.error } };
+  const result = await pool.query(
+    `SELECT g.grant_id, g.role_code, g.valid_from, g.valid_until,
+            p.project_id, p.project_number, p.project_name, p.status,
+            p.district_id, p.subdistrict_id, p.village_id
+       FROM wasil.team_access_grants g
+       JOIN wasil.projects p ON p.project_id = g.project_id
+      WHERE g.user_id = $1
+        AND g.revoked_at IS NULL
+        AND g.valid_from <= now()
+        AND (g.valid_until IS NULL OR g.valid_until > now())
+        AND p.is_active = true
+      ORDER BY p.project_name, g.role_code`,
+    [auth.userId],
+  );
+  return {
+    status: 200,
+    body: {
+      authenticated: true,
+      user_id: auth.userId,
+      grants: result.rows,
+      has_active_assignment: result.rowCount > 0,
+      permissions_configured: false,
+      notice: 'Project access is shown from active grants only. Form permissions are not enabled until an approved role-to-form policy is configured.',
+    },
+  };
+}
+
 async function route(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const origin = req.headers.origin;
@@ -360,7 +427,7 @@ async function route(req, res) {
     await pool.query('SELECT 1');
     return send(res, 200, { service: 'wasil-test-api', environment: 'isolated-test', database: 'connected' });
   }
-  if (!isPublicReferenceRead(req.method, url.pathname) && !authorized(req)) {
+  if (req.method === 'GET' && url.pathname === '/api/v1/team/session') {\n    const result = await getTeamSession(req);\n    return send(res, result.status, result.body);\n  }\n  if (!isPublicReferenceRead(req.method, url.pathname) && !authorized(req)) {
     return send(res, 401, { error: 'unauthorized' });
   }
 
