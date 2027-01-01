@@ -315,7 +315,7 @@ class _SubmitterScreenState extends State<SubmitterScreen> {
         const SizedBox(height: 12), const _Label('صفة مقدم العملية', requiredField: true),
         DropdownButtonFormField<String>(initialValue: role,
           decoration: const InputDecoration(hintText: 'اختر الصفة'),
-          items: const ['مستفيد','مورد','مقاول','استشاري','فني مقيم','أخرى']
+          items: const ['مستفيد','مورد','مقاول','استشاري','فني مقيم','مثقفة','أخرى']
             .map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
           onChanged: (v) => setState(() => role = v)),
         const SizedBox(height: 12), const _Label('رقم الهاتف أو البريد الإلكتروني', requiredField: true),
