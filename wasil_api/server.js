@@ -285,8 +285,8 @@ async function submitOperation(req) {
       `INSERT INTO wasil.intake_operations
        (receipt_number, channel, operation_type, anonymous, submitter_name, gender_id,
         phone, secondary_phone, email, complainant_role, accused_party, location_snapshot,
-        project_id, project_name_submitted, subject, summary, additional_data, status)
-       VALUES ($1,'wasil_mobile',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,'received')
+        project_id, project_name_submitted, subject, summary, additional_data, raw_submission, status)
+       VALUES ($1,'wasil_mobile',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,$17::jsonb,'received')
        RETURNING intake_id, receipt_number, submitted_at`,
       [receiptNumber, operationType, p.anonymous, p.anonymous ? null : p.submitterName,
        p.anonymous ? null : (p.gender || null), p.anonymous ? null : (p.phone || null),
@@ -294,7 +294,7 @@ async function submitOperation(req) {
        p.anonymous ? null : (p.submitterRole || null), p.complainedAgainst || null,
        JSON.stringify({ ...geo.rows[0], selected: loc }), projectId,
        String(p.projectName).trim(), String(p.subject).trim(), String(p.summary).trim(),
-       p.additionalDetails ? String(p.additionalDetails).trim() : null]);
+       p.additionalDetails ? String(p.additionalDetails).trim() : null, JSON.stringify(p)]);
     const intake = inserted.rows[0];
 
     await client.query(
